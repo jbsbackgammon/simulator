@@ -1,0 +1,96 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Validate simulator
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
+          assert len(scripts) == 1, "Expected one inline simulator script"
+          script = scripts[0]
+          marker = '\nconst names='
+          assert marker in script, "Simulator test boundary not found"
+          tests = script.split(marker, 1)[0]
+          assert "test();" in tests, "Simulator tests not found"
+          Path("/tmp/simulator-full.js").write_text(script, encoding="utf-8")
+          Path("/tmp/simulator-tests.js").write_text(tests, encoding="utf-8")
+          PY
+          node --check /tmp/simulator-full.js
+          node /tmp/simulator-tests.js
+
+      - name: Prepare static website
+        run: |
+          mkdir -p _site
+          cp index.html _site/
+          touch _site/.nojekyll
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v6
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          name: github-pages-${{ github.run_attempt }}
+          path: _site
+
+      - name: Wait for Pages artifact metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_NAME: github-pages-${{ github.run_attempt }}
+        run: |
+          stable=0
+          for attempt in {1..20}; do
+            if count=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" -f per_page=100 | jq --arg name "$ARTIFACT_NAME" '[.artifacts[] | select(.name == $name and .expired == false)] | length'); then
+              if [ "$count" = "1" ]; then
+                stable=$((stable + 1))
+                echo "Pages artifact $ARTIFACT_NAME visible ($stable/4)."
+                if [ "$stable" = "4" ]; then
+                  echo "Pages artifact $ARTIFACT_NAME is consistently available."
+                  exit 0
+                fi
+              elif [ "$count" -gt 1 ]; then
+                echo "::error::Multiple artifacts named $ARTIFACT_NAME"
+                exit 1
+              else
+                stable=0
+              fi
+            else
+              stable=0
+            fi
+            echo "Waiting for artifact metadata to stabilize (attempt $attempt/20)"
+            sleep 5
+          done
+          echo "::error::Pages artifact $ARTIFACT_NAME did not become available."
+          exit 1
+
+      - name: Deploy Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
