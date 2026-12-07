@@ -32,6 +32,7 @@ html[data-jbsui-keyboard-focus] .jbsui .rating-input:focus-visible{outline:var(-
 <div class="jbsui-actions sim-toolbar">
 <div class="jbsui-field"><label for="mode">大会方式</label><select id="mode" class="sim-mode"><option value="regional">盤聖戦・名人戦地区予選方式検討</option></select></div>
 <div class="jbsui-field slot-field"><label for="total">総獲得枠数</label><input id="total" type="number" value="32" min="0" max="100000" step="1" required></div>
+<div class="jbsui-field slot-field"><label for="deduction">配分基準値の控除額</label><input id="deduction" type="number" value="4000" min="0" step="0.01" required></div>
 <button class="jbsui-button jbsui-button--primary jbsui-button--primary-action" type="submit">シミュレーション</button>
 <button class="jbsui-button" type="button" id="clear">入力クリア</button>
 </div>
@@ -56,8 +57,8 @@ html[data-jbsui-keyboard-focus] .jbsui .rating-input:focus-visible{outline:var(-
 <section class="jbsui-reference-card" aria-labelledby="rule-heading">
 <h2 class="jbsui-reference-title" id="rule-heading">計算ルール</h2>
 <p class="jbsui-reference-paragraph">支部の開催条件：6名以上。6人を基本とし、端数1は最下位を7人、端数2は下位2リーグを4・4人、端数3は5・4人、端数4・5は最下位を4・5人とします。4・5人リーグは2名、6・7人リーグは3名が本戦通過します。</p>
-<p class="jbsui-reference-paragraph">全通過者に1枠を付与した後、残りを全支部の全リーグにドント方式で配分します。配分基準値＝各リーグのレーティング上位4名の合計−4000。追加枠の商＝正の配分基準値÷（追加枠獲得数＋1）。3名通過の場合は追加枠を1位→2位→1位→3位→2位→1位→3位…、2名通過の場合は1位→2位→1位→2位…の順に付与します。</p>
-<p class="jbsui-reference-paragraph jbsui-reference-muted">暫定処理：配分基準値が0以下のリーグは追加配分対象外。同商は基準値の大きいリーグを優先し、それも同値なら東京・大阪・名古屋・広域の順、同支部内は上位リーグ順。総枠数が通過者数に満たない場合は配分不可。入力値は小数第2位まで、総枠数は0〜100000。</p>
+<p class="jbsui-reference-paragraph">全通過者に1枠を付与した後、残りを全支部の全リーグにドント方式で配分します。配分基準値＝各リーグのレーティング上位4名の合計−設定した控除額（初期値4000）。追加枠の商＝正の配分基準値÷（追加枠獲得数＋1）。3名通過の場合は追加枠を1位→2位→1位→3位→2位→1位→3位…、2名通過の場合は1位→2位→1位→2位…の順に付与します。</p>
+<p class="jbsui-reference-paragraph jbsui-reference-muted">暫定処理：配分基準値が0以下のリーグは追加配分対象外。同商は基準値の大きいリーグを優先し、それも同値なら東京・大阪・名古屋・広域の順、同支部内は上位リーグ順。総枠数が通過者数に満たない場合は配分不可。レーティング・控除額は小数第2位まで、控除額は0以上、総枠数は0〜100000。</p>
 </section>
 </main>
 <script src="https://jbsbackgammon.github.io/common/ui.js"></script>
@@ -84,7 +85,8 @@ function parse(raw){
  });
  return {ratings:ratings.sort((a,b)=>b-a),errors};
 }
-function simulate(branches,total){
+function simulate(branches,total,deduction=4000){
+ const deductionUnits=Math.round(deduction*100);
  const leagues=[],summaries=[];
  for(const {name,ratings} of branches){
   const sorted=[...ratings].sort((a,b)=>b-a);
@@ -94,7 +96,7 @@ function simulate(branches,total){
   for(const [i,n] of composition.entries()){
    const members=sorted.slice(offset,offset+n);offset+=n;
    const qualified=n<=5?2:3,top=members.slice(0,4).reduce((a,b)=>a+b,0);
-   leagues.push({name,part:i+1,members,qualified,top,weight:top-400000,extra:0,ranks:Array(qualified).fill(1),summary:s});
+   leagues.push({name,part:i+1,members,qualified,top,weight:top-deductionUnits,extra:0,ranks:Array(qualified).fill(1),summary:s});
    s.qualified+=qualified;
   }
  }
@@ -124,6 +126,12 @@ function test(){
  const r=simulate([{name:"東京",ratings:Array(6).fill(120000)},{name:"大阪",ratings:Array(6).fill(110000)}],11);
  assert(r.leagues.map(g=>g.extra).join(",")==="4,1","D'Hondt");
  assert(simulate(b,2).invalid,"insufficient");
+ assert(simulate(b,4,4200).leagues[0].weight===20000,"custom deduction");
+ assert(simulate(b,4,4200.25).leagues[0].weight===19975,"decimal deduction");
+ assert(simulate(b,4,0).leagues[0].weight===440000,"zero deduction");
+ assert(simulate(b,4,4400).unallocated===1,"zero weight");
+ const pair=[{name:"東京",ratings:Array(6).fill(120000)},{name:"大阪",ratings:Array(6).fill(110000)}];
+ assert(simulate(pair,11,0).leagues.map(g=>g.extra).join(",")==="3,2","custom allocation");
  assert(simulate([{name:"広域",ratings:Array(6).fill(90000)}],32).unallocated===29,"nonpositive");
  assert(parse("1265.63\n１０４２．１０\nx").errors.join(",")==="3","parse invalid");
  assert(parse("1265.63\n１０４２．１０").ratings.join(",")==="126563,104210","parse");
@@ -157,10 +165,12 @@ function stat(label,value){const d=document.createElement("div");d.className="jb
 function run(){
  const total=Number($("total").value);
  if($("total").value.trim()===""||!Number.isInteger(total)||total<0||total>100000){$("results").hidden=true;$("message").textContent="総獲得枠数は0〜100000の整数を入力してください。";return;}
+ const deduction=Number($("deduction").value);
+ if($("deduction").value.trim()===""||!Number.isFinite(deduction)||deduction<0||!Number.isSafeInteger(Math.round(deduction*100))||Math.abs(deduction*100-Math.round(deduction*100))>0.00001){$("results").hidden=true;$("message").textContent="控除額は0以上、小数第2位までの数値を入力してください。";return;}
  const branches=fields.map(f=>({name:f.name,...parse(f.input.value)}));
  const errors=branches.filter(b=>b.errors.length).map(b=>b.name+"："+b.errors.join("、")+"行目");
  if(errors.length){$("results").hidden=true;$("message").textContent="レーティングの入力形式を確認してください。"+errors.join("／");return;}
- const r=simulate(branches,total);
+ const r=simulate(branches,total,deduction);
  for(const id of ["stats","summary","summary-total","leagues"])$(id).replaceChildren();
  stat("総獲得枠数",total+"枠");stat("本戦通過者数",r.base+"名");stat("追加配分対象枠",r.invalid?"配分不可":r.remaining+"枠");
  for(const s of r.summaries)row("summary",[s.name,s.count,s.leagues,s.qualified,r.invalid?"—":s.extra,r.invalid?"—":s.slots]);
@@ -172,6 +182,7 @@ function run(){
 }
 $("simulator").addEventListener("submit",e=>{e.preventDefault();run();});
 $("total").addEventListener("input",invalidate);
+$("deduction").addEventListener("input",invalidate);
 $("clear").addEventListener("click",()=>{for(const f of fields)f.input.value="";updateCounts();$("results").hidden=true;$("message").textContent="レーティングを入力してください。";});
 updateCounts();
 </script>
