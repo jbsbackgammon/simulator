@@ -39,7 +39,7 @@ html[data-jbsui-keyboard-focus] .jbsui .rating-input:focus-visible{outline:var(-
 </section>
 <section class="jbsui-reference-card" aria-labelledby="rating-heading">
 <h2 id="rating-heading" class="jbsui-reference-title">支部別出場者レーティング</h2>
-<p class="jbsui-reference-paragraph jbsui-reference-muted">1行につき1名分のレーティングを入力してください。桁区切りのコンマ（1,251.21）付きや、氏名・称号などが左にある行も入力可能です。各行の末尾の数値を使用します。空行は無視し、レーティングの高い順に自動編成します。</p>
+<p class="jbsui-reference-paragraph jbsui-reference-muted">1行につき1名分のレーティングを入力してください。桁区切りのコンマ（1,251.21）付きや、氏名・称号などが左にある行も入力可能です。各行の末尾の数値を使用します。空行は無視し、レーティングの高い順に自動編成します。入力情報はこのブラウザに自動保存されます。</p>
 <div class="jbsui-grid jbsui-grid--4" id="branch-fields"></div>
 </section>
 </form>
@@ -144,6 +144,7 @@ function test(){
 }
 test();
 const names=["東京","大阪","名古屋","広域"];
+const STORAGE_KEY="jbs.simulator.regional.inputs.v1";
 const $=id=>document.getElementById(id);
 const fields=names.map((name,i)=>{
  const box=document.createElement("div");box.className="jbsui-field";
@@ -155,7 +156,19 @@ const fields=names.map((name,i)=>{
  return {name,input,count};
 });
 function updateCounts(){for(const f of fields){const p=parse(f.input.value);f.count.textContent=p.ratings.length+"名"+(p.errors.length?"（入力エラー "+p.errors.length+"行）":p.ratings.length>0&&p.ratings.length<6?"（開催なし）":"");}}
-function invalidate(){$("results").hidden=true;$("message").textContent="入力が変更されました。シミュレーションを実行してください。";}
+function saveInputs(){
+ try{localStorage.setItem(STORAGE_KEY,JSON.stringify({mode:$("mode").value,total:$("total").value,deduction:$("deduction").value,ratings:Object.fromEntries(fields.map(f=>[f.name,f.input.value]))}));}catch(e){console.warn("入力情報の保存に失敗しました",e);}
+}
+function restoreInputs(){
+ try{
+  const raw=localStorage.getItem(STORAGE_KEY);if(!raw)return;
+  const data=JSON.parse(raw);if(!data||typeof data!=="object")return;
+  if(typeof data.mode==="string"&&Array.from($("mode").options).some(o=>o.value===data.mode))$("mode").value=data.mode;
+  for(const id of ["total","deduction"])if(typeof data[id]==="string")$(id).value=data[id];
+  for(const f of fields)if(typeof data.ratings?.[f.name]==="string")f.input.value=data.ratings[f.name];
+ }catch(e){console.warn("入力情報の復元に失敗しました",e);}
+}
+function invalidate(){saveInputs();$("results").hidden=true;$("message").textContent="入力が変更されました。シミュレーションを実行してください。";}
 const fmt=n=>(n/100).toFixed(2);
 function row(target,values,memberIndex=-1,group=false){
  const tr=document.createElement("tr");if(group)tr.className="jbsui-reference-group";
@@ -180,10 +193,12 @@ function run(){
  $("results").hidden=false;
  $("message").textContent=r.invalid?"総獲得枠数が本戦通過者数を下回っています（"+(-r.remaining)+"枠不足）。順位別配分は行いません。":r.unallocated>0?"配分済 "+r.allocated+"枠／未配分 "+r.unallocated+"枠。"+(r.leagues.length?"配分基準値が正のリーグがありません。":"開催条件を満たす支部がありません。"):"全"+total+"枠の配分が完了しました。";
 }
-$("simulator").addEventListener("submit",e=>{e.preventDefault();run();});
+$("simulator").addEventListener("submit",e=>{e.preventDefault();saveInputs();run();});
+$("mode").addEventListener("change",saveInputs);
 $("total").addEventListener("input",invalidate);
 $("deduction").addEventListener("input",invalidate);
-$("clear").addEventListener("click",()=>{for(const f of fields)f.input.value="";updateCounts();$("results").hidden=true;$("message").textContent="レーティングを入力してください。";});
+$("clear").addEventListener("click",()=>{for(const f of fields)f.input.value="";saveInputs();updateCounts();$("results").hidden=true;$("message").textContent="レーティングを入力してください。";});
+restoreInputs();
 updateCounts();
 </script>
 </body>
