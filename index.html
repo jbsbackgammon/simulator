@@ -38,7 +38,7 @@ html[data-jbsui-keyboard-focus] .jbsui .rating-input:focus-visible{outline:var(-
 </section>
 <section class="jbsui-reference-card" aria-labelledby="rating-heading">
 <h2 id="rating-heading" class="jbsui-reference-title">支部別出場者レーティング</h2>
-<p class="jbsui-reference-paragraph jbsui-reference-muted">1行につき1名分のレーティングを入力してください。桁区切りのコンマ（1,251.21）付きも入力可能です。空行は無視し、レーティングの高い順に自動編成します。</p>
+<p class="jbsui-reference-paragraph jbsui-reference-muted">1行につき1名分のレーティングを入力してください。桁区切りのコンマ（1,251.21）付きや、氏名・称号などが左にある行も入力可能です。各行の末尾の数値を使用します。空行は無視し、レーティングの高い順に自動編成します。</p>
 <div class="jbsui-grid jbsui-grid--4" id="branch-fields"></div>
 </section>
 </form>
@@ -75,10 +75,11 @@ function sizes(n){
 function parse(raw){
  const ratings=[],errors=[];
  raw.split(/\r?\n/).forEach((line,i)=>{
-  const v=line.normalize("NFKC").trim();
+  const v=line.normalize("NFKC").trim().replace(/^\|\s*|\s*\|$/g,"").trim();
   if(!v)return;
-  const n=Number(v.replace(/,/g,""));
-  if(!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(v)||!Number.isFinite(n)||n<=0||n>100000){errors.push(i+1);return;}
+  const token=v.split(/[\s|]+/).at(-1);
+  const n=Number(token.replace(/,/g,""));
+  if(!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(token)||!Number.isFinite(n)||n<=0||n>100000){errors.push(i+1);return;}
   ratings.push(Math.round(n*100));
  });
  return {ratings:ratings.sort((a,b)=>b-a),errors};
@@ -128,6 +129,8 @@ function test(){
  assert(parse("1265.63\n１０４２．１０").ratings.join(",")==="126563,104210","parse");
  assert(parse("1,251.21\n1251.21\n１，０４２．１０\n958.45\n12,51.21").ratings.join(",")==="125121,125121,104210,95845","comma parse");
  assert(parse("1,251.21\n12,51.21").errors.join(",")==="2","malformed comma");
+ assert(parse("片上 大輔  G2\t1,251.21　\n| 選手名 G2\t958.45　|\nG2\n選手名 G2 12,51.21").ratings.join(",")==="125121,95845","prefixed ratings");
+ assert(parse("G2\n選手名 G2 12,51.21").errors.join(",")==="1,2","prefixed invalid");
  const z=simulate([{name:"名古屋",ratings:Array(8).fill(110000)}],9);
  assert(z.leagues.every(g=>g.ranks.length===2)&&z.leagues.reduce((a,g)=>a+g.ranks.reduce((b,x)=>b+x,0),0)===9,"two qualifiers");
 }
