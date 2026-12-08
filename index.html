@@ -89,9 +89,9 @@ html[data-jbsui-keyboard-focus] .jbsui .rating-input:focus-visible{outline:var(-
 <h3 class="jbsui-reference-subtitle">2. 対戦組合せとBYE</h3>
 <p class="jbsui-reference-paragraph">非失格者の勝試合数が同じ者同士を優先し、未対戦の相手を抽選する。組合せ上必要な場合は勝試合数の近い未対戦者と対戦する。奇数の場合は指定された勝試合数最上位または最下位の者から1名を抽選し、BYEを勝試合数に加算する。勝越マッチ数とソロコフポイントは組合せ・BYEの抽選に使用しない。</p>
 <h3 class="jbsui-reference-subtitle">3. 回戦別の非失格者数</h3>
-<p class="jbsui-reference-paragraph">対戦組合せ・勝敗・BYEを変えて複数回試行し、各回戦終了時点の非失格者数が最大・最小となった試行と、その敗戦数別内訳を表示する。各回戦の最大・最小はそれぞれ独立に選ぶ。</p>
+<p class="jbsui-reference-paragraph">対戦組合せ・勝敗・BYEを変えて複数回試行し、各回戦終了時点の非失格者数が最大・最小となった試行と、その敗戦数別内訳を表示する。各回戦の最大・最小はそれぞれ独立に選ぶ。最小パターンは初めて非失格者数が1名となった回戦で表示を終了し、最大パターンも1名となった回戦で終了する。</p>
 <h3 class="jbsui-reference-subtitle">補足・例外処理</h3>
-<p class="jbsui-reference-paragraph jbsui-reference-muted">全組合せの厳密な列挙ではなく、試行内の最大・最小である。未対戦者のみで組合せを完成できない場合は抽選をやり直し、14名以下では全ての未対戦組合せも探索する。それでも完成しない場合、再戦を許容する設定では対戦済みの者との組合せを認め、許容しない設定では当該回戦前で試行を打ち切る。再戦の扱いは規定に明記されていないため、シミュレーション上の仮定である。BYEの複数回割当は規定に制限がないため許容する。終了済みの試行は以降の回戦で非失格者1名として集計する。打ち切り試行は以降の集計から除外する。</p>
+<p class="jbsui-reference-paragraph jbsui-reference-muted">全組合せの厳密な列挙ではなく、試行内の最大・最小である。未対戦者のみで組合せを完成できない場合は抽選をやり直し、14名以下では全ての未対戦組合せも探索する。それでも完成しない場合、再戦を許容する設定では対戦済みの者との組合せを認め、許容しない設定では当該回戦前で試行を打ち切る。再戦の扱いは規定に明記されていないため、シミュレーション上の仮定である。BYEの複数回割当は規定に制限がないため許容する。終了済み・打ち切り済みの試行は以降の回戦の集計から除外する。最小パターン終了後のセルは「—」とする。</p>
 </section>
 </main>
 <script src="https://jbsbackgammon.github.io/common/ui.js"></script>
@@ -260,27 +260,21 @@ function swissTrial(n,lossLimit,byeMode,random,onRound,allowRematch=false){
 function swissSearch(n,lossLimit,byeMode,trials,seed=0x4a4253,allowRematch=false){
  let state=seed>>>0;
  const random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
- const rows=[],ended=[];let aborted=0,repeatTrials=0;
+ const rows=[];let aborted=0,repeatTrials=0;
  for(let i=0;i<trials;i++){
   const result=swissTrial(n,lossLimit,byeMode,random,(round,total,counts,finished)=>{
    const row=rows[round-1]??(rows[round-1]={round,min:Infinity,max:-Infinity,samples:0,minCounts:null,maxCounts:null});
    row.samples++;
    if(total<row.min){row.min=total;row.minCounts=counts.slice();}
    if(total>row.max){row.max=total;row.maxCounts=counts.slice();}
-   if(finished)ended.push({round,counts:counts.slice()});
   },allowRematch);
   if(!result.finished)aborted++;
   if(result.rematches)repeatTrials++;
  }
- // A completed tournament has one survivor at all subsequent checkpoints.
- // Do not count an unfinished trajectory after a failed draw.
- const endings=Array(rows.length+1).fill(0),examples=[];
- for(const e of ended){endings[e.round]++;examples[e.round]=e.counts;}
- let prior=0,last=null;
- for(const row of rows){
-  if(prior){row.samples+=prior;if(row.min>1){row.min=1;row.minCounts=last.slice();}}
-  prior+=endings[row.round];if(examples[row.round])last=examples[row.round];
- }
+ // Stop displaying the minimum scenario at its earliest completion.
+ // Later rounds contain only trials that actually played those rounds.
+ const earliestFinish=rows.find(row=>row.min===1)?.round;
+ for(const row of rows)if(earliestFinish!==undefined&&row.round>earliestFinish){row.min=null;row.minCounts=null;}
  return {rows,aborted,trials,repeatTrials};
 }
 function testSwiss(){
@@ -291,11 +285,15 @@ function testSwiss(){
  assert(j.rows.map(r=>r.max).join(",")==="5,3,2,1","odd elimination");
  const d=swissSearch(32,2,"top",100);
  assert(d.rows[0].min===32&&d.rows[0].max===32,"first round two losses");
- for(const row of d.rows){assert(row.min<=row.max&&row.max<=32&&row.samples<=100,"bounds");assert(row.minCounts.reduce((a,b)=>a+b,0)===row.min&&row.maxCounts.reduce((a,b)=>a+b,0)===row.max,"witness counts");}
+ for(const row of d.rows){assert((row.min===null||row.min<=row.max)&&row.max<=32&&row.samples<=100,"bounds");assert((row.min===null?row.minCounts===null:row.minCounts.reduce((a,b)=>a+b,0)===row.min)&&row.maxCounts.reduce((a,b)=>a+b,0)===row.max,"witness counts");}
  assert(swissSearch(2,2,"top",5).aborted===5,"no rematches");
  const repeat=swissSearch(2,2,"top",5,123,true);
- assert(repeat.aborted===0&&repeat.repeatTrials===5&&repeat.rows.at(-1).min===1,"rematch fallback");
- assert(swissSearch(64,2,"top",50,123,true).aborted===0,"full trials");
+ assert(repeat.aborted===0&&repeat.repeatTrials===5&&repeat.rows.some(r=>r.min===1)&&repeat.rows.at(-1).max===1,"rematch fallback");
+ const full=swissSearch(64,2,"top",100,123,true);
+ assert(full.aborted===0,"full trials");
+ const finish=full.rows.findIndex(r=>r.min===1);
+ assert(finish>=0&&finish<full.rows.length-1&&full.rows.slice(finish+1).every(r=>r.min===null&&r.minCounts===null),"minimum stops at one");
+ assert(full.rows.at(-1).max===1&&full.rows.at(-1).samples<full.trials,"maximum stops at one and completed trials excluded");
 }
 testSwiss();
 const names=["東京","大阪","名古屋","広域"];
@@ -382,7 +380,7 @@ function runSwiss(){
  }
  head.append(groups,columns);
  $("swiss-body").replaceChildren();
- for(const x of r.rows)row("swiss-body",[x.round+"回戦",x.max+"名",...x.maxCounts.map(c=>c+"名"),x.min+"名",...x.minCounts.map(c=>c+"名"),x.samples.toLocaleString("ja-JP")]);
+ for(const x of r.rows)row("swiss-body",[x.round+"回戦",x.max+"名",...x.maxCounts.map(c=>c+"名"),x.min===null?"—":x.min+"名",...(x.minCounts?x.minCounts.map(c=>c+"名"):Array(loss).fill("—")),x.samples.toLocaleString("ja-JP")]);
  $("swiss-note").textContent=trials.toLocaleString("ja-JP")+"試行（抽選条件・勝敗を変えて計算）。表示値は試行内の最大・最小。"+(r.aborted?" 組合せ不能による打ち切り："+r.aborted.toLocaleString("ja-JP")+"試行。":"")+(r.repeatTrials?" 再戦を含む試行："+r.repeatTrials.toLocaleString("ja-JP")+"試行。":"");
  $("swiss-results").hidden=false;swissMessage(r.rows.length?"":"対戦を成立させられませんでした。");
 }
