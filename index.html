@@ -48,36 +48,26 @@ html[data-jbsui-keyboard-focus] .jbsui .rating-input:focus-visible{outline:var(-
 <h2 id="summary-heading" class="jbsui-reference-title">シミュレーション結果</h2>
 <div id="message" class="jbsui-reference-notice" role="status" aria-live="polite">レーティングを入力してください。</div>
 <div id="results" hidden>
-<h3 class="jbsui-reference-subtitle">支部別集計</h3>
-<div class="jbsui-reference-scroll"><table class="jbsui-reference-table sim-table"><thead><tr><th>支部</th><th>出場者数</th><th>リーグ数</th><th>本戦通過者数</th><th>追加枠</th><th>獲得枠合計</th></tr></thead><tbody id="summary"></tbody><tfoot id="summary-total"></tfoot></table></div>
 <h3 class="jbsui-reference-subtitle">リーグ・順位別獲得枠数</h3>
 <div class="jbsui-reference-scroll"><table class="jbsui-reference-table sim-table"><thead><tr><th>リーグ</th><th>人数</th><th>所属者レーティング（降順）</th><th>上位4名合計</th><th>配分基準値</th><th>通過者数</th><th>追加枠</th><th>1位</th><th>2位</th><th>3位</th><th>獲得枠合計</th></tr></thead><tbody id="leagues"></tbody></table></div>
+<h3 class="jbsui-reference-subtitle">支部別集計</h3>
+<div class="jbsui-reference-scroll"><table class="jbsui-reference-table sim-table"><thead><tr><th>支部</th><th>出場者数</th><th>リーグ数</th><th>本戦通過者数</th><th>追加枠</th><th>獲得枠合計</th></tr></thead><tbody id="summary"></tbody><tfoot id="summary-total"></tfoot></table></div>
 </div>
 </section>
 <section class="jbsui-reference-card" aria-labelledby="rule-heading">
 <h2 class="jbsui-reference-title" id="rule-heading">計算ルール</h2>
 <h3 class="jbsui-reference-subtitle">1. リーグ編成</h3>
-<p class="jbsui-reference-paragraph">支部ごとにレーティングの高い順に1部、2部、3部…を編成します。開催条件は6名以上、1リーグの基本人数は6名とし、端数は下位リーグで調整します。</p>
-<div class="jbsui-reference-scroll"><table class="jbsui-reference-table sim-table"><thead><tr><th>6で割った余り</th><th>調整方法</th><th>編成例（上位から）</th></tr></thead><tbody>
-<tr><td>0</td><td>全リーグ6名</td><td>12名：6・6</td></tr>
-<tr><td>1</td><td>最下位リーグを7名にする</td><td>13名：6・7</td></tr>
-<tr><td>2</td><td>下位2リーグを4名・4名にする</td><td>14名：6・4・4</td></tr>
-<tr><td>3</td><td>下位2リーグを5名・4名にする</td><td>15名：6・5・4</td></tr>
-<tr><td>4</td><td>最下位に4名リーグを追加する</td><td>16名：6・6・4</td></tr>
-<tr><td>5</td><td>最下位に5名リーグを追加する</td><td>17名：6・6・5</td></tr>
-</tbody></table></div>
-<h3 class="jbsui-reference-subtitle">2. 本戦通過者数と基本枠</h3>
-<p class="jbsui-reference-paragraph">4・5名リーグは上位2名、6・7名リーグは上位3名が本戦通過。各通過者にまず1枠ずつ付与します。総獲得枠数から全支部の通過者数を引いた残りが追加配分枠となります。例：総獲得枠数32枠、通過者27名の場合、追加配分枠は5枠です。</p>
+<p class="jbsui-reference-paragraph">出場者が6名以上の支部で予選を開催します。各支部の出場者をレーティングの高い順に並べ、原則6名ずつ1部、2部、3部…に振り分けます。</p>
+<p class="jbsui-reference-paragraph">6名ずつに分けたときの余りが1名なら最下位リーグを7名に、2名なら下位2リーグを4名ずつに、3名なら下位2リーグを5名・4名にします。余りが4名または5名なら、その人数のリーグを最下位に追加します。例えば、13名の場合は6名・7名、14名の場合は6名・4名・4名、15名の場合は6名・5名・4名となります。</p>
+<h3 class="jbsui-reference-subtitle">2. 基本枠の付与</h3>
+<p class="jbsui-reference-paragraph">4・5名リーグは上位2名、6・7名リーグは上位3名を本戦通過者とし、各通過者に1枠ずつ付与します。総獲得枠数から全支部の本戦通過者数を引いた残りを追加配分枠とします。例えば、総獲得枠数が32枠、本戦通過者数が27名なら、追加配分枠は5枠です。</p>
 <h3 class="jbsui-reference-subtitle">3. リーグへの追加枠配分（ドント方式）</h3>
-<p class="jbsui-reference-paragraph">配分基準値 ＝ 各リーグのレーティング上位4名の合計 − 控除額（初期値4,000）</p>
-<p class="jbsui-reference-paragraph">各リーグの「配分基準値 ÷（すでに獲得した追加枠数＋1）」を比較し、最も大きいリーグに1枠を追加します。追加枠を使い切るまで、この計算を繰り返します。</p>
-<div class="jbsui-reference-scroll"><table class="jbsui-reference-table sim-table"><thead><tr><th>計算例</th><th>上位4名合計</th><th>配分基準値</th><th>追加0枠時の商</th><th>追加1枠時の商</th><th>追加2枠時の商</th></tr></thead><tbody><tr><td>Aリーグ</td><td>4,600</td><td>600</td><td>600</td><td>300</td><td>200</td></tr><tr><td>Bリーグ</td><td>4,400</td><td>400</td><td>400</td><td>200</td><td>133.33…</td></tr></tbody></table></div>
-<p class="jbsui-reference-paragraph">この例では、追加3枠なら A→B→A の順に配分し、Aが2枠、Bが1枠を獲得します。</p>
+<p class="jbsui-reference-paragraph">各リーグの上位4名のレーティング合計から設定した控除額（初期値4,000）を引き、配分基準値を算出します。支部を問わず全リーグを対象に、配分基準値を「すでに獲得した追加枠数＋1」で割った値を比較し、最も大きいリーグに1枠を追加します。この計算を追加枠がなくなるまで繰り返します。</p>
+<p class="jbsui-reference-paragraph">例えば、配分基準値がAリーグ600、Bリーグ400の場合、最初の1枠はAリーグに付与します。次はAが300（600÷2）、Bが400（400÷1）となるためBリーグに付与し、その次はAが300、Bが200（400÷2）となるためAリーグに付与します。追加3枠ならAリーグが2枠、Bリーグが1枠を獲得します。</p>
 <h3 class="jbsui-reference-subtitle">4. リーグ内の順位別配分</h3>
-<p class="jbsui-reference-paragraph">リーグが獲得した追加枠は、以下の順に1枠ずつ各順位へ付与します。</p>
-<div class="jbsui-reference-scroll"><table class="jbsui-reference-table sim-table"><thead><tr><th>通過者数</th><th>基本枠（各順位）</th><th>追加枠の付与順</th></tr></thead><tbody><tr><td>3名</td><td>1位・2位・3位に各1枠</td><td>1位 → 2位 → 1位 → 3位 → 2位 → 1位 → 3位 → …</td></tr><tr><td>2名</td><td>1位・2位に各1枠</td><td>1位 → 2位 → 1位 → 2位 → …</td></tr></tbody></table></div>
+<p class="jbsui-reference-paragraph">本戦通過者が3名のリーグでは、最初の追加枠を1位に付与し、以降は2位、1位、3位の順を繰り返します。本戦通過者が2名のリーグでは、1位、2位の順に交互に付与します。例えば、3名通過のリーグが追加3枠を獲得した場合、基本枠と合わせて1位が3枠、2位が2枠、3位が1枠となります。</p>
 <h3 class="jbsui-reference-subtitle">補足・例外処理</h3>
-<p class="jbsui-reference-paragraph jbsui-reference-muted">配分基準値が0以下のリーグには追加枠を付与しません。商が同じ場合は配分基準値が大きいリーグを優先し、それも同じ場合は東京・大阪・名古屋・広域の順、同一支部では上位リーグ順とします。総獲得枠数が通過者数を下回る場合は配分不可とします。2名通過時の追加枠の順序と同値・例外時の処理は暫定ルールです。レーティング・控除額は小数第2位まで、控除額は0以上、総枠数は0〜100000です。</p>
+<p class="jbsui-reference-paragraph jbsui-reference-muted">配分基準値が0以下のリーグは追加配分の対象外とします。割った値が同じ場合は配分基準値の大きいリーグを優先し、それも同じ場合は東京・大阪・名古屋・広域の順、同一支部内では上位リーグ順とします。総獲得枠数が本戦通過者数を下回る場合は配分不可とします。2名通過時の追加枠の順序と同値・例外時の処理は暫定ルールです。レーティング・控除額は小数第2位まで、控除額は0以上、総獲得枠数は0〜100000とします。</p>
 </section>
 </main>
 <script src="https://jbsbackgammon.github.io/common/ui.js"></script>
