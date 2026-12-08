@@ -366,11 +366,23 @@ function runSwiss(){
  const trials=n<=64?10000:n<=128?5000:n<=256?2000:1000;
  const r=swissSearch(n,loss,bye,trials,0x4a4253,$("swiss-rematch").value==="fallback");
  const head=$("swiss-head");head.replaceChildren();
- const tr=document.createElement("tr");
- for(const label of ["回戦","最大残存人数","最大パターン（敗戦数別）","最小残存人数","最小パターン（敗戦数別）","有効試行数"]){const th=document.createElement("th");th.textContent=label;tr.append(th);}head.append(tr);
+ const groups=document.createElement("tr"),columns=document.createElement("tr");
+ const th=(parent,label,scope,colspan=1,rowspan=1)=>{
+  const cell=document.createElement("th");cell.textContent=label;cell.scope=scope;
+  if(colspan>1)cell.colSpan=colspan;if(rowspan>1)cell.rowSpan=rowspan;
+  parent.append(cell);
+ };
+ th(groups,"回戦","col",1,2);
+ th(groups,"最大パターン","colgroup",loss+1);
+ th(groups,"最小パターン","colgroup",loss+1);
+ th(groups,"有効試行数","col",1,2);
+ for(let group=0;group<2;group++){
+  th(columns,"残存人数","col");
+  for(let i=0;i<loss;i++)th(columns,i+"敗","col");
+ }
+ head.append(groups,columns);
  $("swiss-body").replaceChildren();
- const detail=counts=>counts.map((c,i)=>i+"敗 "+c+"名").join(" ／ ");
- for(const x of r.rows)row("swiss-body",[x.round+"回戦",x.max+"名",detail(x.maxCounts),x.min+"名",detail(x.minCounts),x.samples.toLocaleString("ja-JP")]);
+ for(const x of r.rows)row("swiss-body",[x.round+"回戦",x.max+"名",...x.maxCounts.map(c=>c+"名"),x.min+"名",...x.minCounts.map(c=>c+"名"),x.samples.toLocaleString("ja-JP")]);
  $("swiss-note").textContent=trials.toLocaleString("ja-JP")+"試行（抽選条件・勝敗を変えて計算）。表示値は試行内の最大・最小。"+(r.aborted?" 組合せ不能による打ち切り："+r.aborted.toLocaleString("ja-JP")+"試行。":"")+(r.repeatTrials?" 再戦を含む試行："+r.repeatTrials.toLocaleString("ja-JP")+"試行。":"");
  $("swiss-results").hidden=false;swissMessage(r.rows.length?"":"対戦を成立させられませんでした。");
 }
