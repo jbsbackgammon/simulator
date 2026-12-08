@@ -24,6 +24,12 @@ html[data-jbsui-keyboard-focus] .jbsui .rating-input:focus-visible{outline:var(-
 .jbsui .sim-mode{max-width:100%;width:auto;}
 .jbsui .branch-label{display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--space-8);}
 .jbsui [hidden]{display:none!important;}
+.jbsui .swiss-detail-dialog{width:min(920px,calc(100vw - var(--space-24) - var(--space-24)));max-height:calc(100dvh - var(--space-24) - var(--space-24));overflow:hidden;}
+.jbsui .swiss-detail-dialog[open]{display:flex;flex-direction:column;}
+.jbsui .swiss-detail-body{overflow:auto;min-height:0;padding:var(--space-16) var(--space-24);}
+.jbsui .swiss-detail-actions{align-items:end;}
+.jbsui .swiss-detail-round{margin-bottom:var(--space-24);}
+.jbsui .swiss-detail-round:last-child{margin-bottom:0;}
 </style>
 </head>
 <body class="jbsui jbsui-reference-page">
@@ -78,7 +84,7 @@ html[data-jbsui-keyboard-focus] .jbsui .rating-input:focus-visible{outline:var(-
 <div id="swiss-message" class="jbsui-reference-notice" role="status" aria-live="polite">出場人数等を設定し、シミュレーションを実行してください。</div>
 <div id="swiss-results" hidden>
 <p class="jbsui-reference-paragraph jbsui-reference-muted" id="swiss-note"></p>
-<div class="jbsui-actions"><div class="jbsui-field"><label for="swiss-target">抽出基準</label><select id="swiss-target"><option value="0">終了回戦数（最長・最短）</option></select></div></div>
+<div class="jbsui-actions swiss-detail-actions"><div class="jbsui-field"><label for="swiss-target">抽出基準</label><select id="swiss-target"><option value="0">終了回戦数（最長・最短）</option></select></div><button class="jbsui-button" type="button" id="swiss-max-detail">最大パターン組合せ</button><button class="jbsui-button" type="button" id="swiss-min-detail">最小パターン組合せ</button></div>
 <h3 class="jbsui-reference-subtitle">回戦別非失格者数</h3>
 <p class="jbsui-reference-paragraph jbsui-reference-muted" id="swiss-target-note"></p>
 <div class="jbsui-reference-scroll"><table class="jbsui-reference-table sim-table"><thead id="swiss-head"></thead><tbody id="swiss-body"></tbody></table></div>
@@ -95,6 +101,13 @@ html[data-jbsui-keyboard-focus] .jbsui .rating-input:focus-visible{outline:var(-
 <h3 class="jbsui-reference-subtitle">補足・例外処理</h3>
 <p class="jbsui-reference-paragraph jbsui-reference-muted">全組合せの厳密な列挙ではなく、完了した試行内の最大・最小である。指定した抽出基準以外の回戦では人数の最大・最小を保証しない。指定回戦より前に終了した試行は、その回戦の選定対象外とする。未対戦者のみで組合せを完成できない場合は抽選をやり直し、14名以下では全ての未対戦組合せも探索する。それでも完成しない場合、再戦を許容する設定では対戦済みの者との組合せを認め、許容しない設定では当該回戦前で試行を打ち切る。再戦の扱いは規定に明記されていないため、シミュレーション上の仮定である。奇数の回戦でBYE未割当者がいない場合は、その試行を当該回戦前で打ち切る。打ち切り試行はパターンの選定対象外とする。有効試行数は完了した試行のうち当該回戦まで実施した数である。各パターン終了後のセルは「—」とする。</p>
 </section>
+<dialog id="swiss-detail" class="jbsui-dialog swiss-detail-dialog" aria-labelledby="swiss-detail-title">
+<div class="jbsui-dialog-head"><h2 id="swiss-detail-title">対戦組合せ</h2><button class="jbsui-dialog-close" type="button" id="swiss-detail-close" aria-label="閉じる">×</button></div>
+<div class="swiss-detail-body" id="swiss-detail-body">
+<p class="jbsui-reference-paragraph jbsui-reference-muted" id="swiss-detail-info"></p>
+<div id="swiss-detail-rounds"></div>
+</div>
+</dialog>
 </main>
 <script src="https://jbsbackgammon.github.io/common/ui.js"></script>
 <script>
@@ -178,7 +191,7 @@ function test(){
  assert(z.leagues.every(g=>g.ranks.length===2)&&z.leagues.reduce((a,g)=>a+g.ranks.reduce((b,x)=>b+x,0),0)===9,"two qualifiers");
 }
 test();
-function swissTrial(n,lossLimit,byeMode,random,onRound,allowRematch=false){
+function swissTrial(n,lossLimit,byeMode,random,onRound,allowRematch=false,record=false){
  const players=Array.from({length:n},(_,id)=>({id,loss:0,wins:0,hadBye:false,met:new Set()}));
  let active=players.slice(),round=0,rematches=0;
  const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
@@ -250,17 +263,20 @@ function swissTrial(n,lossLimit,byeMode,random,onRound,allowRematch=false){
   if(!draw)draw=exactFallback();
   if(!draw&&allowRematch)draw=pairing(true);
   if(!draw)return {round,finished:false,rematches};
+  const matches=record?[]:null;
   if(draw.bye){if(draw.bye.hadBye)throw Error("Duplicate BYE");draw.bye.hadBye=true;draw.bye.wins++;}
   for(const [a,b] of draw.pairs){
-   if(a.met.has(b.id))rematches++;
+   const repeated=a.met.has(b.id);if(repeated)rematches++;
    a.met.add(b.id);b.met.add(a.id);
    const win=random()<0.5?a:b,lose=win===a?b:a;
    win.wins++;lose.loss++;
+   if(record)matches.push({winner:win.id+1,loser:lose.id+1,winnerWins:win.wins,winnerLoss:win.loss,loserWins:lose.wins,loserLoss:lose.loss,repeated,eliminated:lose.loss>=lossLimit});
   }
+  if(record&&draw.bye)matches.push({winner:draw.bye.id+1,loser:null,winnerWins:draw.bye.wins,winnerLoss:draw.bye.loss,repeated:false,eliminated:false});
   active=active.filter(p=>p.loss<lossLimit);
   round++;
   const counts=Array(lossLimit).fill(0);for(const p of active)counts[p.loss]++;
-  onRound(round,active.length,counts,active.length===1);
+  onRound(round,active.length,counts,active.length===1,matches);
  }
  return {round,finished:true,rematches};
 }
@@ -282,7 +298,7 @@ function swissSearch(n,lossLimit,byeMode,trials,seed=0x4a4253,allowRematch=false
  let longest=null,shortest=null,aborted=0,repeatTrials=0,completed=0;
  const samples=[],byRound=[];
  for(let i=0;i<trials;i++){
-  const path=[];
+  const path=[];path.seed=state;
   const result=swissTrial(n,lossLimit,byeMode,random,(round,total,counts)=>{
    path.push({round,total,counts:counts.slice()});
   },allowRematch);
@@ -301,6 +317,15 @@ function swissSearch(n,lossLimit,byeMode,trials,seed=0x4a4253,allowRematch=false
  }
  const rows=swissRows(longest||[],shortest||[],samples);
  return {rows,aborted,trials,repeatTrials,completed,longest,shortest,samples,byRound};
+}
+function swissTrace(n,lossLimit,byeMode,seed,allowRematch){
+ let state=seed>>>0;
+ const random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
+ const path=[];
+ const result=swissTrial(n,lossLimit,byeMode,random,(round,total,counts,finished,matches)=>{
+  path.push({round,total,counts,matches});
+ },allowRematch,true);
+ return {path,finished:result.finished};
 }
 function testSwiss(){
  const assert=(v,m)=>{if(!v)throw Error("Swiss: "+m);};
@@ -332,6 +357,34 @@ function testSwiss(){
   assert(full.rows.at(-1).max===1&&full.rows[full.shortest.length-1].min===1,"both finish");
   assert(full.rows.slice(full.shortest.length).every(r=>r.min===null&&r.minCounts===null),"minimum stops");
   assert(full.rows.every((r,i)=>r.max===full.longest[i].total&&r.maxCounts===full.longest[i].counts&&r.min===(full.shortest[i]?.total??null)),"single path per column");
+  const paths=new Set([full.longest,full.shortest,...full.byRound.flatMap(p=>[p.maxPath,p.minPath])]);
+  for(const selected of paths){
+   const trace=swissTrace(n,limit,bye,selected.seed,true);
+   assert(trace.finished&&trace.path.length===selected.length,"replay completion");
+   const active=new Set(Array.from({length:n},(_,i)=>i+1)),byes=new Set(),met=new Set();
+   const wins=Array(n+1).fill(0),losses=Array(n+1).fill(0);
+   for(const [i,x] of trace.path.entries()){
+    const seen=new Set(),before=active.size;
+    assert(x.total===selected[i].total&&x.counts.join(",")===selected[i].counts.join(","),"replay selected result");
+    assert(x.matches.length===Math.ceil(before/2),"all matches recorded");
+    for(const m of x.matches){
+     assert(active.has(m.winner)&&!seen.has(m.winner),"winner once per round");
+     seen.add(m.winner);wins[m.winner]++;
+     assert(wins[m.winner]===m.winnerWins&&losses[m.winner]===m.winnerLoss,"winner record");
+     if(m.loser===null){assert(before%2===1&&!byes.has(m.winner),"unique BYE");byes.add(m.winner);continue;}
+     assert(active.has(m.loser)&&!seen.has(m.loser),"loser once per round");
+     seen.add(m.loser);losses[m.loser]++;
+     assert(wins[m.loser]===m.loserWins&&losses[m.loser]===m.loserLoss,"loser record");
+     const key=[m.winner,m.loser].sort((a,b)=>a-b).join("-");
+     assert(m.repeated===met.has(key),"rematch record");met.add(key);
+     assert(m.eliminated===(losses[m.loser]===limit),"elimination record");
+     if(m.eliminated)active.delete(m.loser);
+    }
+    assert(seen.size===before&&active.size===x.total,"replay participation");
+    const counts=Array(limit).fill(0);for(const id of active)counts[losses[id]]++;
+    assert(counts.join(",")===x.counts.join(","),"reconstructed counts");
+   }
+  }
   for(const [i,p] of full.byRound.entries()){
    checkPath(p.maxPath,n,limit);checkPath(p.minPath,n,limit);
    assert(p.maxPath[i].total>=p.minPath[i].total,"target round extrema");
@@ -408,8 +461,9 @@ function runSwiss(){
  const n=Number($("swiss-n").value),loss=Number($("swiss-loss").value),bye=$("swiss-bye").value;
  if(!Number.isInteger(n)||n<2||n>512||!Number.isInteger(loss)||loss<1||loss>5||!["top","bottom"].includes(bye)){swissMessage("出場人数は2〜512名、失格となる敗戦数は1〜5の整数を指定してください。");$("swiss-results").hidden=true;return;}
  const trials=n<=64?10000:n<=128?5000:n<=256?2000:1000;
- const r=swissSearch(n,loss,bye,trials,0x4a4253,$("swiss-rematch").value==="fallback");
- swissResult={r,loss};
+ const allowRematch=$("swiss-rematch").value==="fallback";
+ const r=swissSearch(n,loss,bye,trials,0x4a4253,allowRematch);
+ swissResult={r,n,loss,bye,allowRematch};
  const target=$("swiss-target"),previous=target.value;target.replaceChildren();
  const option=(value,label)=>{const o=document.createElement("option");o.value=String(value);o.textContent=label;target.append(o);};
  option(0,"終了回戦数（最長・最短）");
@@ -445,6 +499,42 @@ function renderSwiss(){
  const cells=(total,counts)=>[total===null?"—":total+"名",...(counts?counts.map(c=>c+"名"):Array(loss).fill("—"))];
  for(const x of rows)row("swiss-body",[x.round+"回戦",...cells(x.max,x.maxCounts),...cells(x.min,x.minCounts),x.samples.toLocaleString("ja-JP")],-1,target===x.round);
 }
+function openSwissDetail(kind){
+ if(!swissResult)return;
+ const {r,n,loss,bye,allowRematch}=swissResult,target=Number($("swiss-target").value);
+ const selected=target?r.byRound[target-1]:null;
+ const path=kind==="max"?(selected?.maxPath??r.longest):(selected?.minPath??r.shortest);
+ if(!path)return;
+ const trace=swissTrace(n,loss,bye,path.seed,allowRematch);
+ if(!trace.finished||trace.path.length!==path.length||trace.path.some((x,i)=>x.total!==path[i].total||x.counts.join(",")!==path[i].counts.join(","))){
+  swissMessage("組合せの再現結果が一致しませんでした。シミュレーションを再実行してください。");return;
+ }
+ $("swiss-detail-title").textContent=(kind==="max"?"最大":"最小")+"パターンの対戦組合せ";
+ $("swiss-detail-info").textContent=n+"名・"+loss+"敗失格 ／ "+(target?target+"回戦終了時点：非失格者"+path[target-1].total+"名":"終了回戦数による抽出")+" ／ 全"+path.length+"回戦。選手番号は1〜"+n+"。勝敗数は各回戦終了時点（BYEを勝試合数に含む）。";
+ const container=$("swiss-detail-rounds");container.replaceChildren();
+ for(const x of trace.path){
+  const section=document.createElement("section");section.className="swiss-detail-round";
+  const title=document.createElement("h3");title.className="jbsui-reference-subtitle";title.textContent=x.round+"回戦｜非失格者 "+x.total+"名";section.append(title);
+  const wrap=document.createElement("div");wrap.className="jbsui-reference-scroll";
+  const table=document.createElement("table");table.className="jbsui-reference-table sim-table";
+  const thead=document.createElement("thead"),head=document.createElement("tr");
+  for(const text of ["勝者番号","勝者成績","敗者番号","敗者成績","備考"]){const th=document.createElement("th");th.scope="col";th.textContent=text;head.append(th);}
+  thead.append(head);table.append(thead);
+  const tbody=document.createElement("tbody");
+  for(const m of x.matches){
+   const tr=document.createElement("tr");
+   const notes=m.loser===null?"BYE":[m.repeated?"再戦":"",m.eliminated?"敗者失格":""].filter(Boolean).join("・")||"—";
+   const values=[m.winner,m.winnerWins+"勝"+m.winnerLoss+"敗",m.loser??"—",m.loser===null?"—":m.loserWins+"勝"+m.loserLoss+"敗",notes];
+   for(const v of values){const td=document.createElement("td");td.textContent=String(v);tr.append(td);}tbody.append(tr);
+  }
+  table.append(tbody);wrap.append(table);section.append(wrap);container.append(section);
+ }
+ $("swiss-detail").showModal();$("swiss-detail-body").scrollTop=0;
+}
+$("swiss-max-detail").addEventListener("click",()=>openSwissDetail("max"));
+$("swiss-min-detail").addEventListener("click",()=>openSwissDetail("min"));
+$("swiss-detail-close").addEventListener("click",()=>$("swiss-detail").close());
+$("swiss-detail").addEventListener("close",()=>$("swiss-detail-rounds").replaceChildren());
 $("swiss-target").addEventListener("change",renderSwiss);
 $("simulator").addEventListener("submit",e=>{e.preventDefault();saveInputs();if($("mode").value==="swiss"){saveSwiss();runSwiss();}else run();});
 $("mode").addEventListener("change",()=>{saveInputs();switchMode();});
