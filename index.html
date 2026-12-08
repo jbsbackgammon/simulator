@@ -88,7 +88,7 @@ html[data-jbsui-keyboard-focus] .jbsui .rating-input:focus-visible{outline:var(-
 <p class="jbsui-reference-paragraph">指定した敗戦数に達した者を当該回戦終了時点で失格とし、次回戦以降の対戦対象から除外する。非失格者が1名になった時点で終了する。</p>
 <h3 class="jbsui-reference-subtitle">2. 対戦組合せとBYE</h3>
 <p class="jbsui-reference-paragraph">非失格者の勝試合数が同じ者同士を優先し、未対戦の相手を抽選する。組合せ上必要な場合は勝試合数の近い未対戦者と対戦する。奇数の場合は指定された勝試合数最上位または最下位の者から1名を抽選し、BYEを勝試合数に加算する。勝越マッチ数とソロコフポイントは組合せ・BYEの抽選に使用しない。</p>
-<h3 class="jbsui-reference-subtitle">3. 回戦別の残存人数</h3>
+<h3 class="jbsui-reference-subtitle">3. 回戦別の非失格者数</h3>
 <p class="jbsui-reference-paragraph">対戦組合せ・勝敗・BYEを変えて複数回試行し、各回戦終了時点の非失格者数が最大・最小となった試行と、その敗戦数別内訳を表示する。各回戦の最大・最小はそれぞれ独立に選ぶ。</p>
 <h3 class="jbsui-reference-subtitle">補足・例外処理</h3>
 <p class="jbsui-reference-paragraph jbsui-reference-muted">全組合せの厳密な列挙ではなく、試行内の最大・最小である。未対戦者のみで組合せを完成できない場合は抽選をやり直し、14名以下では全ての未対戦組合せも探索する。それでも完成しない場合、再戦を許容する設定では対戦済みの者との組合せを認め、許容しない設定では当該回戦前で試行を打ち切る。再戦の扱いは規定に明記されていないため、シミュレーション上の仮定である。BYEの複数回割当は規定に制限がないため許容する。終了済みの試行は以降の回戦で非失格者1名として集計する。打ち切り試行は以降の集計から除外する。</p>
@@ -377,7 +377,7 @@ function runSwiss(){
  th(groups,"最小パターン","colgroup",loss+1);
  th(groups,"有効試行数","col",1,2);
  for(let group=0;group<2;group++){
-  th(columns,"残存人数","col");
+  th(columns,"非失格者数","col");
   for(let i=0;i<loss;i++)th(columns,i+"敗","col");
  }
  head.append(groups,columns);
