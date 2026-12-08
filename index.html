@@ -503,6 +503,9 @@ function renderSwiss(){
  const cells=(total,counts)=>[total===null?"—":total+"名",...(counts?counts.map(c=>c+"名"):Array(loss).fill("—"))];
  for(const x of rows)row("swiss-body",[x.round+"回戦",...cells(x.max,x.maxCounts),...cells(x.min,x.minCounts),x.samples.toLocaleString("ja-JP")],-1,target===x.round);
 }
+function sortSwissMatches(matches){
+ return [...matches].sort((a,b)=>b.winnerWins-a.winnerWins||(b.loserWins??-1)-(a.loserWins??-1)||a.winner-b.winner||(a.loser??0)-(b.loser??0));
+}
 function openSwissDetail(kind){
  if(!swissResult)return;
  const {r,n,loss,bye}=swissResult,target=Number($("swiss-target").value);
@@ -520,11 +523,12 @@ function openSwissDetail(kind){
   const section=document.createElement("section");section.className="swiss-detail-round";
   const title=document.createElement("h3");title.className="jbsui-reference-subtitle";title.textContent=x.round+"回戦｜非失格者 "+x.total+"名";section.append(title);
   const tables=document.createElement("div");tables.className="swiss-detail-tables";
-  const base=Math.floor(x.matches.length/3),extra=x.matches.length%3;
+  const ordered=sortSwissMatches(x.matches);
+  const base=Math.floor(ordered.length/3),extra=ordered.length%3;
   let matchNumber=0,offset=0;
   for(let column=0;column<3;column++){
    const size=base+(column<extra?1:0);
-   const matches=x.matches.slice(offset,offset+size);offset+=size;
+   const matches=ordered.slice(offset,offset+size);offset+=size;
    if(!matches.length)continue;
    const wrap=document.createElement("div");wrap.className="jbsui-reference-scroll";
    const table=document.createElement("table");table.className="jbsui-reference-table sim-table";
