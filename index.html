@@ -89,10 +89,8 @@ html[data-jbsui-keyboard-focus] .jbsui .rating-input:focus-visible{outline:var(-
 <h2 class="jbsui-reference-title" id="swiss-heading">シミュレーション結果</h2>
 <div id="swiss-message" class="jbsui-reference-notice" role="status" aria-live="polite">出場人数等を設定し、シミュレーションを実行してください。</div>
 <div id="swiss-results" hidden>
-<p class="jbsui-reference-paragraph jbsui-reference-muted" id="swiss-note"></p>
 <div class="jbsui-actions swiss-detail-actions"><div class="jbsui-field"><label for="swiss-target">抽出基準</label><select id="swiss-target"><option value="0">終了回戦数（最長・最短）</option></select></div><button class="jbsui-button" type="button" id="swiss-max-detail">最大パターン組合せ</button><button class="jbsui-button" type="button" id="swiss-min-detail">最小パターン組合せ</button></div>
 <h3 class="jbsui-reference-subtitle">回戦別非失格者数</h3>
-<p class="jbsui-reference-paragraph jbsui-reference-muted" id="swiss-target-note"></p>
 <div class="jbsui-reference-scroll"><table class="jbsui-reference-table sim-table"><thead id="swiss-head"></thead><tbody id="swiss-body"></tbody></table></div>
 </div>
 </section>
@@ -489,7 +487,6 @@ function runSwiss(){
  option(0,"終了回戦数（最長・最短）");
  for(let i=1;i<=r.byRound.length;i++)option(i,i+"回戦終了時点");
  target.value=Array.from(target.options).some(o=>o.value===previous)?previous:"0";
- $("swiss-note").textContent=r.trials.toLocaleString("ja-JP")+"試行（完了 "+r.completed.toLocaleString("ja-JP")+"試行／目標 "+r.target.toLocaleString("ja-JP")+"試行）。"+(r.completed<r.target?" 試行上限に達したため、完了数は目標未満。":"")+(r.aborted?" 組合せ不能による打ち切り："+r.aborted.toLocaleString("ja-JP")+"試行。":"")+(r.repeatTrials?" 再戦を含む試行："+r.repeatTrials.toLocaleString("ja-JP")+"試行。":"");
  $("swiss-results").hidden=!r.rows.length;swissMessage(r.rows.length?"":"非失格者1名まで完了した試行がありません（"+r.aborted.toLocaleString("ja-JP")+"試行打ち切り）。出場人数・失格条件等を確認してください。");
  if(r.rows.length)renderSwiss();
 }
@@ -498,7 +495,6 @@ function renderSwiss(){
  const {r,n,loss}=swissResult,target=Number($("swiss-target").value);
  const selected=target?r.byRound[target-1]:null;
  const rows=selected?swissRows(selected.maxPath,selected.minPath,r.samples,n):r.rows;
- $("swiss-target-note").textContent=selected?target+"回戦終了時点の非失格者数が最多・最少となった各1試行を表示（最大 "+selected.maxPath[target-1].total+"名／最小 "+selected.minPath[target-1].total+"名）。":"終了回戦数が最多・最少となった各1試行を表示。";
  const head=$("swiss-head");head.replaceChildren();
  const groups=document.createElement("tr"),columns=document.createElement("tr");
  const th=(parent,label,scope,colspan=1,rowspan=1)=>{
