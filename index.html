@@ -104,7 +104,7 @@ html[data-jbsui-keyboard-focus] .jbsui .rating-input:focus-visible{outline:var(-
 <h3 class="jbsui-reference-subtitle">3. 回戦別の非失格者数</h3>
 <p class="jbsui-reference-paragraph">対戦組合せ・勝敗・BYEを変えて複数回試行し、完了試行数の目標を128名以下では10,000回、129〜256名では5,000回、257〜512名では3,000回とする。打ち切り試行が発生した場合は追加試行を行い、目標完了数または目標の4倍の総試行数に達した時点で終了する。非失格者が1名となるまでの回戦数が最多の試行を最大パターン、最少の試行を最小パターンとする。終了回戦が同じ場合は、1回戦から順に非失格者数を比較し、最初に差が生じた回戦の人数が多い方を最大、少ない方を最小とする。抽出基準で回戦を指定した場合は、その回戦を実施した完了試行の中から当該回戦終了時の非失格者数が最多・最少の試行を選ぶ。同数の場合は終了回戦数、次いで1回戦からの非失格者数を比較する。各パターンは同一試行の全回戦を表示し、非失格者が1名となった時点で終了する。失格者数は当該回戦で新たに失格となった人数（累計ではない）とする。</p>
 <h3 class="jbsui-reference-subtitle">補足・例外処理</h3>
-<p class="jbsui-reference-paragraph jbsui-reference-muted">全組合せの厳密な列挙ではなく、完了した試行内の最大・最小である。指定した抽出基準以外の回戦では人数の最大・最小を保証しない。指定回戦より前に終了した試行は、その回戦の選定対象外とする。未対戦者のみで組合せを完成できない場合は抽選をやり直し、14名以下では全ての未対戦組合せも探索する。再戦は原則禁止とし、未対戦者のみで組合せを完成できない場合に限り、対戦済みの者との組合せを認める。奇数の回戦でBYE未割当者がいない場合は、その試行を当該回戦前で打ち切る。打ち切り試行はパターンの選定対象外とする。有効試行数は完了した試行のうち当該回戦まで実施した数である。各パターン終了後のセルは「—」とする。</p>
+<p class="jbsui-reference-paragraph jbsui-reference-muted">全組合せの厳密な列挙ではなく、完了した試行内の最大・最小である。指定した抽出基準以外の回戦では人数の最大・最小を保証しない。指定回戦より前に終了した試行は、その回戦の選定対象外とする。未対戦者のみで組合せを完成できない場合は抽選をやり直し、14名以下では全ての未対戦組合せも探索する。再戦は原則禁止とし、未対戦者のみで組合せを完成できない場合に限り、対戦済みの者との組合せを認める。奇数の回戦でBYE未割当者がいない場合は、その試行を当該回戦前で打ち切る。打ち切り試行はパターンの選定対象外とする。各パターン終了後のセルは「—」とする。</p>
 </section>
 <dialog id="swiss-detail" class="jbsui-dialog swiss-detail-dialog" aria-labelledby="swiss-detail-title">
 <div class="jbsui-dialog-head"><h2 id="swiss-detail-title">対戦組合せ</h2><button class="jbsui-dialog-close" type="button" id="swiss-detail-close" aria-label="閉じる">×</button></div>
@@ -508,7 +508,6 @@ function renderSwiss(){
  th(groups,"回戦","col",1,2);
  th(groups,"最大パターン","colgroup",loss+2);
  th(groups,"最小パターン","colgroup",loss+2);
- th(groups,"有効試行数","col",1,2);
  for(let group=0;group<2;group++){
   th(columns,"非失格者数","col");
   for(let i=0;i<loss;i++)th(columns,i+"敗","col");
@@ -517,7 +516,7 @@ function renderSwiss(){
  head.append(groups,columns);
  $("swiss-body").replaceChildren();
  const cells=(total,counts,eliminated)=>[total===null?"—":total+"名",...(counts?counts.map(c=>c+"名"):Array(loss).fill("—")),eliminated===null?"—":eliminated+"名"];
- for(const x of rows)row("swiss-body",[x.round+"回戦",...cells(x.max,x.maxCounts,x.maxEliminated),...cells(x.min,x.minCounts,x.minEliminated),x.samples.toLocaleString("ja-JP")],-1,target===x.round);
+ for(const x of rows)row("swiss-body",[x.round+"回戦",...cells(x.max,x.maxCounts,x.maxEliminated),...cells(x.min,x.minCounts,x.minEliminated)],-1,target===x.round);
 }
 function sortSwissMatches(matches){
  return [...matches].sort((a,b)=>b.winnerWins-a.winnerWins||(b.loserWins??-1)-(a.loserWins??-1)||a.winner-b.winner||(a.loser??0)-(b.loser??0));
