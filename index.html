@@ -87,11 +87,11 @@ html[data-jbsui-keyboard-focus] .jbsui .rating-input:focus-visible{outline:var(-
 <h3 class="jbsui-reference-subtitle">1. 失格条件</h3>
 <p class="jbsui-reference-paragraph">指定した敗戦数に達した者を当該回戦終了時点で失格とし、次回戦以降の対戦対象から除外する。非失格者が1名になった時点で終了する。</p>
 <h3 class="jbsui-reference-subtitle">2. 対戦組合せとBYE</h3>
-<p class="jbsui-reference-paragraph">非失格者の勝試合数が同じ者同士を優先し、未対戦の相手を抽選する。組合せ上必要な場合は勝試合数の近い未対戦者と対戦する。奇数の場合は指定された勝試合数最上位または最下位の者から1名を抽選し、BYEを勝試合数に加算する。勝越マッチ数とソロコフポイントは組合せ・BYEの抽選に使用しない。</p>
+<p class="jbsui-reference-paragraph">非失格者の勝試合数が同じ者同士を優先し、未対戦の相手を抽選する。組合せ上必要な場合は勝試合数の近い未対戦者と対戦する。奇数の場合はBYE未割当者のうち、指定された勝試合数最上位または最下位の者から1名を抽選し、BYEを勝試合数に加算する。同一選手へのBYE割当は1大会につき1回までとする。勝越マッチ数とソロコフポイントは組合せ・BYEの抽選に使用しない。</p>
 <h3 class="jbsui-reference-subtitle">3. 回戦別の非失格者数</h3>
 <p class="jbsui-reference-paragraph">対戦組合せ・勝敗・BYEを変えて複数回試行し、各回戦終了時点の非失格者数が最大・最小となった試行と、その敗戦数別内訳を表示する。各回戦の最大・最小はそれぞれ独立に選ぶ。最小パターンは初めて非失格者数が1名となった回戦で表示を終了し、最大パターンも1名となった回戦で終了する。</p>
 <h3 class="jbsui-reference-subtitle">補足・例外処理</h3>
-<p class="jbsui-reference-paragraph jbsui-reference-muted">全組合せの厳密な列挙ではなく、試行内の最大・最小である。未対戦者のみで組合せを完成できない場合は抽選をやり直し、14名以下では全ての未対戦組合せも探索する。それでも完成しない場合、再戦を許容する設定では対戦済みの者との組合せを認め、許容しない設定では当該回戦前で試行を打ち切る。再戦の扱いは規定に明記されていないため、シミュレーション上の仮定である。BYEの複数回割当は規定に制限がないため許容する。終了済み・打ち切り済みの試行は以降の回戦の集計から除外する。最小パターン終了後のセルは「—」とする。</p>
+<p class="jbsui-reference-paragraph jbsui-reference-muted">全組合せの厳密な列挙ではなく、試行内の最大・最小である。未対戦者のみで組合せを完成できない場合は抽選をやり直し、14名以下では全ての未対戦組合せも探索する。それでも完成しない場合、再戦を許容する設定では対戦済みの者との組合せを認め、許容しない設定では当該回戦前で試行を打ち切る。再戦の扱いは規定に明記されていないため、シミュレーション上の仮定である。奇数の回戦でBYE未割当者がいない場合は、その試行を当該回戦前で打ち切る。終了済み・打ち切り済みの試行は以降の回戦の集計から除外する。最小パターン終了後のセルは「—」とする。</p>
 </section>
 </main>
 <script src="https://jbsbackgammon.github.io/common/ui.js"></script>
@@ -177,15 +177,21 @@ function test(){
 }
 test();
 function swissTrial(n,lossLimit,byeMode,random,onRound,allowRematch=false){
- const players=Array.from({length:n},(_,id)=>({id,loss:0,wins:0,met:new Set()}));
+ const players=Array.from({length:n},(_,id)=>({id,loss:0,wins:0,hadBye:false,met:new Set()}));
  let active=players.slice(),round=0,rematches=0;
  const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+ function byeCandidates(pool){
+  const eligible=pool.filter(p=>!p.hadBye);
+  if(!eligible.length)return [];
+  const target=byeMode==="top"?Math.max(...eligible.map(p=>p.wins)):Math.min(...eligible.map(p=>p.wins));
+  return eligible.filter(p=>p.wins===target);
+ }
  function pairing(repeat=false){
   let pool=shuffle(active.slice()),bye=null;
   if(pool.length%2){
-   let target=pool[0].wins;
-   for(const p of pool)target=byeMode==="top"?Math.max(target,p.wins):Math.min(target,p.wins);
-   const i=pool.findIndex(p=>p.wins===target);bye=pool.splice(i,1)[0];
+   const candidates=byeCandidates(pool);
+   if(!candidates.length)return null;
+   bye=pool.splice(pool.indexOf(candidates[0]),1)[0];
   }
   const pairs=[];
   // First pair all possible same-win opponents, then float leftovers to the nearest group.
@@ -215,8 +221,7 @@ function swissTrial(n,lossLimit,byeMode,random,onRound,allowRematch=false){
  function exactFallback(){
   if(active.length>14)return null;
   const shuffled=shuffle(active.slice());
-  const extreme=byeMode==="top"?Math.max(...shuffled.map(p=>p.wins)):Math.min(...shuffled.map(p=>p.wins));
-  const byeOptions=shuffled.length%2?shuffled.filter(p=>p.wins===extreme):[null];
+  const byeOptions=shuffled.length%2?byeCandidates(shuffled):[null];
   let bestDraw=null,bestCost=Infinity;
   for(const bye of byeOptions){
    const pool=shuffled.filter(p=>p!==bye),memo=new Map();
@@ -243,7 +248,7 @@ function swissTrial(n,lossLimit,byeMode,random,onRound,allowRematch=false){
   if(!draw)draw=exactFallback();
   if(!draw&&allowRematch)draw=pairing(true);
   if(!draw)return {round,finished:false,rematches};
-  if(draw.bye)draw.bye.wins++;
+  if(draw.bye){if(draw.bye.hadBye)throw Error("Duplicate BYE");draw.bye.hadBye=true;draw.bye.wins++;}
   for(const [a,b] of draw.pairs){
    if(a.met.has(b.id))rematches++;
    a.met.add(b.id);b.met.add(a.id);
