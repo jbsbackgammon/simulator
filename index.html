@@ -24,12 +24,15 @@ html[data-jbsui-keyboard-focus] .jbsui .rating-input:focus-visible{outline:var(-
 .jbsui .sim-mode{max-width:100%;width:auto;}
 .jbsui .branch-label{display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--space-8);}
 .jbsui [hidden]{display:none!important;}
-.jbsui .swiss-detail-dialog{width:min(920px,calc(100vw - var(--space-24) - var(--space-24)));max-height:calc(100dvh - var(--space-24) - var(--space-24));overflow:hidden;}
+.jbsui .swiss-detail-dialog{width:min(var(--width-content-max),calc(100vw - var(--space-24) - var(--space-24)));max-height:calc(100dvh - var(--space-24) - var(--space-24));overflow:hidden;}
 .jbsui .swiss-detail-dialog[open]{display:flex;flex-direction:column;}
 .jbsui .swiss-detail-body{overflow:auto;min-height:0;padding:var(--space-16) var(--space-24);}
 .jbsui .swiss-detail-actions{align-items:end;}
 .jbsui .swiss-detail-round{margin-bottom:var(--space-24);}
 .jbsui .swiss-detail-round:last-child{margin-bottom:0;}
+.jbsui .swiss-detail-tables{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-16);align-items:start;}
+.jbsui .swiss-detail-tables>.jbsui-reference-scroll{min-width:0;}
+@media(max-width:760px){.jbsui .swiss-detail-tables{grid-template-columns:minmax(0,1fr);}}
 </style>
 </head>
 <body class="jbsui jbsui-reference-page">
@@ -515,19 +518,25 @@ function openSwissDetail(kind){
  for(const x of trace.path){
   const section=document.createElement("section");section.className="swiss-detail-round";
   const title=document.createElement("h3");title.className="jbsui-reference-subtitle";title.textContent=x.round+"回戦｜非失格者 "+x.total+"名";section.append(title);
-  const wrap=document.createElement("div");wrap.className="jbsui-reference-scroll";
-  const table=document.createElement("table");table.className="jbsui-reference-table sim-table";
+  const tables=document.createElement("div");tables.className="swiss-detail-tables";
+  const half=Math.ceil(x.matches.length/2);
+  for(const matches of [x.matches.slice(0,half),x.matches.slice(half)]){
+   if(!matches.length)continue;
+   const wrap=document.createElement("div");wrap.className="jbsui-reference-scroll";
+   const table=document.createElement("table");table.className="jbsui-reference-table sim-table";
   const thead=document.createElement("thead"),head=document.createElement("tr");
   for(const text of ["勝者番号","勝者成績","敗者番号","敗者成績","備考"]){const th=document.createElement("th");th.scope="col";th.textContent=text;head.append(th);}
   thead.append(head);table.append(thead);
   const tbody=document.createElement("tbody");
-  for(const m of x.matches){
+  for(const m of matches){
    const tr=document.createElement("tr");
    const notes=m.loser===null?"BYE":[m.repeated?"再戦":"",m.eliminated?"敗者失格":""].filter(Boolean).join("・")||"—";
    const values=[m.winner,m.winnerWins+"勝"+m.winnerLoss+"敗",m.loser??"—",m.loser===null?"—":m.loserWins+"勝"+m.loserLoss+"敗",notes];
    for(const v of values){const td=document.createElement("td");td.textContent=String(v);tr.append(td);}tbody.append(tr);
   }
-  table.append(tbody);wrap.append(table);section.append(wrap);container.append(section);
+   table.append(tbody);wrap.append(table);tables.append(wrap);
+  }
+  section.append(tables);container.append(section);
  }
  $("swiss-detail").showModal();$("swiss-detail-body").scrollTop=0;
 }
