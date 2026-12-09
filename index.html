@@ -110,11 +110,11 @@ html[data-jbsui-keyboard-focus] .jbsui .rating-input:focus-visible{outline:var(-
 <h3 class="jbsui-reference-subtitle">1. 失格条件</h3>
 <p class="jbsui-reference-paragraph">指定した敗戦数に達した者を当該回戦終了時点で失格とし、次回戦以降の対戦対象から除外する。非失格者が1名になった時点で終了する。</p>
 <h3 class="jbsui-reference-subtitle">2. 対戦組合せとBYE</h3>
-<p class="jbsui-reference-paragraph">非失格者の勝試合数が同じ者同士を優先し、未対戦の相手を抽選する。組合せ上必要な場合は勝試合数の近い未対戦者と対戦する。奇数の場合はBYE未割当者のうち、指定された勝試合数最上位または最下位の者から1名を抽選し、BYEを勝試合数に加算する。同一選手へのBYE割当は1大会につき1回までとする。勝越マッチ数とソロコフポイントは組合せ・BYEの抽選に使用しない。</p>
+<p class="jbsui-reference-paragraph">非失格者の勝試合数が同じ者同士を優先し、未対戦の相手を抽選する。組合せ上必要な場合は勝試合数の近い未対戦者と対戦する。奇数の場合はBYE未割当者のうち、指定された勝試合数最上位または最下位の者から1名を抽選し、BYEを勝試合数に加算する。BYE未割当者を優先し、未割当者がいない場合に限り、同一選手への再割当を認める。勝越マッチ数とソロコフポイントは組合せ・BYEの抽選に使用しない。</p>
 <h3 class="jbsui-reference-subtitle">3. 回戦別の非失格者数</h3>
 <p class="jbsui-reference-paragraph">対戦組合せ・勝敗・BYEを変えて複数回試行し、完了試行数の目標を128名以下では10,000回、129〜256名では5,000回、257〜512名では3,000回とする。打ち切り試行が発生した場合は追加試行を行い、目標完了数または目標の4倍の総試行数に達した時点で終了する。非失格者が1名となるまでの回戦数が最多の試行を最大パターン、最少の試行を最小パターンとする。終了回戦が同じ場合は、1回戦から順に非失格者数を比較し、最初に差が生じた回戦の人数が多い方を最大、少ない方を最小とする。抽出基準で回戦を指定した場合は、その回戦を実施した完了試行の中から当該回戦終了時の非失格者数が最多・最少の試行を選ぶ。同数の場合は終了回戦数、次いで1回戦からの非失格者数を比較する。最頻パターンは全回戦の非失格者数の推移が最も多く出現した試行とする。回戦指定時は当該回戦の非失格者数の最頻値を求め、該当する推移のうち出現回数が最多の試行を選ぶ。同頻度の場合、回戦指定時は少ない人数を優先し、推移の頻度が同じ場合は終了回戦数が少ない方、次いで1回戦からの非失格者数が少ない方を優先する。出現率は全回戦の場合は完了試行数、回戦指定時は当該回戦を実施した完了試行数を分母とする。回戦指定時は、その回戦で観測された全ての非失格者数と、各人数の出現回数を当該回戦を実施した完了試行数で除した推定確率を表示する。未観測の人数を理論上不可能とみなすものではない。各パターンは同一試行の全回戦を表示し、非失格者が1名となった時点で終了する。当回失格は当該回戦で新たに失格となった人数（累計ではない）とする。</p>
 <h3 class="jbsui-reference-subtitle">補足・例外処理</h3>
-<p class="jbsui-reference-paragraph jbsui-reference-muted">全組合せの厳密な列挙ではなく、完了した試行内の最大・最小である。指定した抽出基準以外の回戦では人数の最大・最小を保証しない。指定回戦より前に終了した試行は、その回戦の選定対象外とする。未対戦者のみで組合せを完成できない場合は抽選をやり直し、14名以下では全ての未対戦組合せも探索する。再戦は原則禁止とし、未対戦者のみで組合せを完成できない場合に限り、対戦済みの者との組合せを認める。奇数の回戦でBYE未割当者がいない場合は、その試行を当該回戦前で打ち切る。打ち切り試行はパターンの選定対象外とする。各パターン終了後のセルは「—」とする。</p>
+<p class="jbsui-reference-paragraph jbsui-reference-muted">全組合せの厳密な列挙ではなく、完了した試行内の最大・最小である。指定した抽出基準以外の回戦では人数の最大・最小を保証しない。指定回戦より前に終了した試行は、その回戦の選定対象外とする。未対戦者のみで組合せを完成できない場合は抽選をやり直し、14名以下では全ての未対戦組合せも探索する。再戦は原則禁止とし、未対戦者のみで組合せを完成できない場合に限り、対戦済みの者との組合せを認める。奇数の回戦でBYE未割当者がいない場合は、非失格者全員を対象として、指定された勝試合数最上位または最下位の者から1名を抽選し、2回目以降のBYEを勝試合数に加算する。打ち切り試行はパターンの選定対象外とする。各パターン終了後のセルは「—」とする。</p>
 </section>
 <dialog id="swiss-detail" class="jbsui-dialog swiss-detail-dialog" aria-labelledby="swiss-detail-title">
 <div class="jbsui-dialog-head"><h2 id="swiss-detail-title">対戦組合せ</h2><button class="jbsui-dialog-close" type="button" id="swiss-detail-close" aria-label="閉じる">×</button></div>
@@ -211,8 +211,8 @@ function swissTrial(n,lossLimit,byeMode,random,onRound,record=false){
  let active=players.slice(),round=0,rematches=0;
  const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
  function byeCandidates(pool){
-  const eligible=pool.filter(p=>!p.hadBye);
-  if(!eligible.length)return [];
+  const firstBye=pool.filter(p=>!p.hadBye);
+  const eligible=firstBye.length?firstBye:pool;
   const target=byeMode==="top"?Math.max(...eligible.map(p=>p.wins)):Math.min(...eligible.map(p=>p.wins));
   return eligible.filter(p=>p.wins===target);
  }
@@ -279,7 +279,7 @@ function swissTrial(n,lossLimit,byeMode,random,onRound,record=false){
   if(!draw)draw=pairing(true);
   if(!draw)return {round,finished:false,rematches};
   const matches=record?[]:null;
-  if(draw.bye){if(draw.bye.hadBye)throw Error("Duplicate BYE");draw.bye.hadBye=true;draw.bye.wins++;}
+  if(draw.bye){draw.bye.hadBye=true;draw.bye.wins++;}
   for(const [a,b] of draw.pairs){
    const repeated=a.met.has(b.id);if(repeated)rematches++;
    a.met.add(b.id);b.met.add(a.id);
@@ -386,12 +386,15 @@ function testSwiss(){
  assert(modes.modePath===f1.path&&modes.modeCount===4&&modes.modeRate===4/9,"whole trajectory mode");
  assert(buckets[1].modePath===f2.path&&buckets[1].modeCount===5&&buckets[1].modeRate===5/9,"round marginal mode");
  assert(JSON.stringify(buckets[1].distribution)===JSON.stringify([{value:4,count:4,rate:4/9},{value:3,count:5,rate:5/9}]),"all observed round probabilities");
- const blocked=swissSearch(3,5,"top",5);
- assert(blocked.aborted===5&&blocked.completed===0&&!blocked.rows.length,"BYE exhausted");
- const capped=swissSearch(3,5,"top",5,123,20);
- assert(capped.trials===20&&capped.aborted===20&&capped.completed===0,"attempt cap");
+ for(const bye of ["top","bottom"]){
+  const exhausted=swissSearch(3,5,bye,20,123,80);
+  assert(exhausted.completed===20&&exhausted.aborted===0&&exhausted.trials===20,"BYE exhaustion no longer aborts");
+  const trace=swissTrace(3,5,bye,exhausted.longest.seed);
+  const assigned=trace.path.flatMap(x=>x.matches.filter(m=>m.loser===null).map(m=>m.winner));
+  assert(trace.finished&&assigned.length>new Set(assigned).size,"repeat BYE recorded");
+ }
  const adaptive=swissSearch(88,3,"top",100,123,400);
- assert(adaptive.completed===100&&adaptive.trials>100&&adaptive.trials===adaptive.completed+adaptive.aborted,"completion target");
+ assert(adaptive.completed===100&&adaptive.trials===100&&adaptive.aborted===0,"completion target");
  assert(swissTrialBudget(128).target===10000&&swissTrialBudget(129).target===5000&&swissTrialBudget(257).target===3000,"trial budget");
  const repeat=swissSearch(2,2,"top",5,123);
  assert(repeat.aborted===0&&repeat.repeatTrials===5&&repeat.rows.some(r=>r.min===1)&&repeat.rows.at(-1).max===1,"rematch fallback");
@@ -406,7 +409,7 @@ function testSwiss(){
   }
   assert(prev===1,"complete");
  }
- for(const [n,limit,bye] of [[32,2,"top"],[64,2,"top"],[88,3,"bottom"]]){
+ for(const [n,limit,bye] of [[3,5,"top"],[3,5,"bottom"],[32,2,"top"],[64,2,"top"],[88,3,"bottom"]]){
   const full=swissSearch(n,limit,bye,100,123);
   assert(full.completed>0&&full.completed+full.aborted===full.trials,"completed count");
   checkPath(full.longest,n,limit);checkPath(full.shortest,n,limit);
@@ -423,13 +426,18 @@ function testSwiss(){
    const wins=Array(n+1).fill(0),losses=Array(n+1).fill(0);
    for(const [i,x] of trace.path.entries()){
     const seen=new Set(),before=active.size;
+    const firstBye=[...active].filter(id=>!byes.has(id));
+    const eligible=firstBye.length?firstBye:[...active];
+    const targetWins=bye==="top"?Math.max(...eligible.map(id=>wins[id])):Math.min(...eligible.map(id=>wins[id]));
+    const byeEligible=new Set(eligible.filter(id=>wins[id]===targetWins));
+    assert(x.matches.filter(m=>m.loser===null).length===before%2,"one BYE per odd round");
     assert(x.total===selected[i].total&&x.counts.join(",")===selected[i].counts.join(","),"replay selected result");
     assert(x.matches.length===Math.ceil(before/2),"all matches recorded");
     for(const m of x.matches){
      assert(active.has(m.winner)&&!seen.has(m.winner),"winner once per round");
      seen.add(m.winner);wins[m.winner]++;
      assert(wins[m.winner]===m.winnerWins&&losses[m.winner]===m.winnerLoss,"winner record");
-     if(m.loser===null){assert(before%2===1&&!byes.has(m.winner),"unique BYE");byes.add(m.winner);continue;}
+     if(m.loser===null){assert(before%2===1&&byeEligible.has(m.winner),"BYE priority and win rank");byes.add(m.winner);continue;}
      assert(active.has(m.loser)&&!seen.has(m.loser),"loser once per round");
      seen.add(m.loser);losses[m.loser]++;
      assert(wins[m.loser]===m.loserWins&&losses[m.loser]===m.loserLoss,"loser record");
