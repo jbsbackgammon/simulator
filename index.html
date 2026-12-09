@@ -33,6 +33,9 @@ html[data-jbsui-keyboard-focus] .jbsui .rating-input:focus-visible{outline:var(-
 .jbsui .swiss-detail-dialog[open]{display:flex;flex-direction:column;}
 .jbsui .swiss-detail-body{overflow:auto;min-height:0;padding:var(--space-16) var(--space-24);}
 .jbsui .swiss-detail-actions{align-items:end;}
+.jbsui #swiss-table .swiss-pattern-link{color:var(--color-25);font:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer;}
+.jbsui #swiss-table .swiss-pattern-link:hover{color:var(--color-45);}
+.jbsui #swiss-table .swiss-pattern-link:focus-visible{outline:var(--width-focus-ring) solid var(--color-60);outline-offset:2px;}
 .jbsui .swiss-detail-round{margin-bottom:var(--space-24);}
 .jbsui .swiss-detail-round:last-child{margin-bottom:0;}
 .jbsui .swiss-detail-tables{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-16);align-items:start;}
@@ -93,7 +96,7 @@ html[data-jbsui-keyboard-focus] .jbsui .rating-input:focus-visible{outline:var(-
 <h2 class="jbsui-reference-title" id="swiss-heading">シミュレーション結果</h2>
 <div id="swiss-message" class="jbsui-reference-notice" role="status" aria-live="polite">出場人数等を設定し、シミュレーションを実行してください。</div>
 <div id="swiss-results" hidden>
-<div class="jbsui-actions swiss-detail-actions"><div class="jbsui-field"><label for="swiss-target">抽出基準</label><select id="swiss-target"><option value="0">全回戦（最長・最頻・最短）</option></select></div><button class="jbsui-button" type="button" id="swiss-max-detail">最大パターン組合せ</button><button class="jbsui-button" type="button" id="swiss-mode-detail">最頻パターン組合せ</button><button class="jbsui-button" type="button" id="swiss-min-detail">最小パターン組合せ</button></div>
+<div class="jbsui-actions swiss-detail-actions"><div class="jbsui-field"><label for="swiss-target">抽出基準</label><select id="swiss-target"><option value="0">全回戦（最長・最頻・最短）</option></select></div></div>
 <div id="swiss-distribution" hidden>
 <h3 class="jbsui-reference-subtitle" id="swiss-distribution-title"></h3>
 <div class="jbsui-reference-scroll"><table class="jbsui-reference-table sim-table swiss-distribution-table" aria-labelledby="swiss-distribution-title"><tbody id="swiss-distribution-body"></tbody></table></div>
@@ -553,7 +556,6 @@ function renderSwiss(){
  const {r,n,loss}=swissResult,target=Number($("swiss-target").value);
  const selected=target?r.byRound[target-1]:null;
  const rows=selected?swissRows(selected.maxPath,selected.minPath,r.samples,n,selected.modePath):r.rows;
- const modeRate=selected?.modeRate??r.modeRate;
  renderSwissDistribution(selected,target);
  const count=3*(loss+2);
  $("swiss-table").style.setProperty("--swiss-column-count",String(count+1));
@@ -562,15 +564,22 @@ function renderSwiss(){
  const numberCols=document.createElement("col");numberCols.span=count;colgroup.append(numberCols);
  const head=$("swiss-head");head.replaceChildren();
  const groups=document.createElement("tr"),columns=document.createElement("tr");
- const th=(parent,label,scope,colspan=1,rowspan=1)=>{
-  const cell=document.createElement("th");cell.textContent=label;cell.scope=scope;
+ const th=(parent,label,scope,colspan=1,rowspan=1,kind=null)=>{
+  const cell=document.createElement("th");cell.scope=scope;
+  if(kind){
+   const link=document.createElement("a");link.href="#swiss-detail";link.className="swiss-pattern-link";link.textContent=label;
+   link.setAttribute("aria-haspopup","dialog");link.setAttribute("aria-controls","swiss-detail");
+   link.setAttribute("aria-label",label+"の対戦組合せを表示");
+   link.addEventListener("click",event=>{event.preventDefault();openSwissDetail(kind);});
+   cell.append(link);
+  }else cell.textContent=label;
   if(colspan>1)cell.colSpan=colspan;if(rowspan>1)cell.rowSpan=rowspan;
   parent.append(cell);
  };
  th(groups,"回戦","col",1,2);
- th(groups,"最大パターン","colgroup",loss+2);
- th(groups,"最頻パターン（"+(modeRate*100).toFixed(1)+"%）","colgroup",loss+2);
- th(groups,"最小パターン","colgroup",loss+2);
+ th(groups,"最大パターン","colgroup",loss+2,1,"max");
+ th(groups,"最頻パターン","colgroup",loss+2,1,"mode");
+ th(groups,"最小パターン","colgroup",loss+2,1,"min");
  for(let group=0;group<3;group++){
   th(columns,"非失格","col");
   for(let i=0;i<loss;i++)th(columns,i+"敗","col");
@@ -625,9 +634,6 @@ function openSwissDetail(kind){
  }
  $("swiss-detail").showModal();$("swiss-detail-body").scrollTop=0;
 }
-$("swiss-max-detail").addEventListener("click",()=>openSwissDetail("max"));
-$("swiss-mode-detail").addEventListener("click",()=>openSwissDetail("mode"));
-$("swiss-min-detail").addEventListener("click",()=>openSwissDetail("min"));
 $("swiss-detail-close").addEventListener("click",()=>$("swiss-detail").close());
 $("swiss-detail").addEventListener("close",()=>$("swiss-detail-rounds").replaceChildren());
 $("swiss-target").addEventListener("change",renderSwiss);
