@@ -23,6 +23,8 @@ html[data-jbsui-keyboard-focus] .jbsui .rating-input:focus-visible{outline:var(-
 .jbsui .sim-table #swiss-body td:first-child{text-align:center;}
 .jbsui #swiss-table{table-layout:fixed;min-width:calc(var(--swiss-column-count,13)*80px);}
 .jbsui #swiss-table col.swiss-round-column{width:80px;}
+.jbsui .swiss-distribution-table{width:auto;table-layout:fixed;}
+.jbsui .swiss-distribution-table th,.jbsui .swiss-distribution-table td{min-width:80px;text-align:center;white-space:nowrap;}
 .jbsui .sim-toolbar{align-items:end;}
 .jbsui .sim-mode{max-width:100%;width:auto;}
 .jbsui .branch-label{display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--space-8);}
@@ -92,6 +94,10 @@ html[data-jbsui-keyboard-focus] .jbsui .rating-input:focus-visible{outline:var(-
 <div id="swiss-message" class="jbsui-reference-notice" role="status" aria-live="polite">出場人数等を設定し、シミュレーションを実行してください。</div>
 <div id="swiss-results" hidden>
 <div class="jbsui-actions swiss-detail-actions"><div class="jbsui-field"><label for="swiss-target">抽出基準</label><select id="swiss-target"><option value="0">全回戦（最長・最頻・最短）</option></select></div><button class="jbsui-button" type="button" id="swiss-max-detail">最大パターン組合せ</button><button class="jbsui-button" type="button" id="swiss-mode-detail">最頻パターン組合せ</button><button class="jbsui-button" type="button" id="swiss-min-detail">最小パターン組合せ</button></div>
+<div id="swiss-distribution" hidden>
+<h3 class="jbsui-reference-subtitle" id="swiss-distribution-title"></h3>
+<div class="jbsui-reference-scroll"><table class="jbsui-reference-table sim-table swiss-distribution-table" aria-labelledby="swiss-distribution-title"><tbody id="swiss-distribution-body"></tbody></table></div>
+</div>
 <h3 class="jbsui-reference-subtitle">回戦別非失格者数</h3>
 <div class="jbsui-reference-scroll"><table id="swiss-table" class="jbsui-reference-table sim-table"><colgroup id="swiss-columns"></colgroup><thead id="swiss-head"></thead><tbody id="swiss-body"></tbody></table></div>
 </div>
@@ -103,7 +109,7 @@ html[data-jbsui-keyboard-focus] .jbsui .rating-input:focus-visible{outline:var(-
 <h3 class="jbsui-reference-subtitle">2. 対戦組合せとBYE</h3>
 <p class="jbsui-reference-paragraph">非失格者の勝試合数が同じ者同士を優先し、未対戦の相手を抽選する。組合せ上必要な場合は勝試合数の近い未対戦者と対戦する。奇数の場合はBYE未割当者のうち、指定された勝試合数最上位または最下位の者から1名を抽選し、BYEを勝試合数に加算する。同一選手へのBYE割当は1大会につき1回までとする。勝越マッチ数とソロコフポイントは組合せ・BYEの抽選に使用しない。</p>
 <h3 class="jbsui-reference-subtitle">3. 回戦別の非失格者数</h3>
-<p class="jbsui-reference-paragraph">対戦組合せ・勝敗・BYEを変えて複数回試行し、完了試行数の目標を128名以下では10,000回、129〜256名では5,000回、257〜512名では3,000回とする。打ち切り試行が発生した場合は追加試行を行い、目標完了数または目標の4倍の総試行数に達した時点で終了する。非失格者が1名となるまでの回戦数が最多の試行を最大パターン、最少の試行を最小パターンとする。終了回戦が同じ場合は、1回戦から順に非失格者数を比較し、最初に差が生じた回戦の人数が多い方を最大、少ない方を最小とする。抽出基準で回戦を指定した場合は、その回戦を実施した完了試行の中から当該回戦終了時の非失格者数が最多・最少の試行を選ぶ。同数の場合は終了回戦数、次いで1回戦からの非失格者数を比較する。最頻パターンは全回戦の非失格者数の推移が最も多く出現した試行とする。回戦指定時は当該回戦の非失格者数の最頻値を求め、該当する推移のうち出現回数が最多の試行を選ぶ。同頻度の場合、回戦指定時は少ない人数を優先し、推移の頻度が同じ場合は終了回戦数が少ない方、次いで1回戦からの非失格者数が少ない方を優先する。出現率は全回戦の場合は完了試行数、回戦指定時は当該回戦を実施した完了試行数を分母とする。各パターンは同一試行の全回戦を表示し、非失格者が1名となった時点で終了する。当回失格は当該回戦で新たに失格となった人数（累計ではない）とする。</p>
+<p class="jbsui-reference-paragraph">対戦組合せ・勝敗・BYEを変えて複数回試行し、完了試行数の目標を128名以下では10,000回、129〜256名では5,000回、257〜512名では3,000回とする。打ち切り試行が発生した場合は追加試行を行い、目標完了数または目標の4倍の総試行数に達した時点で終了する。非失格者が1名となるまでの回戦数が最多の試行を最大パターン、最少の試行を最小パターンとする。終了回戦が同じ場合は、1回戦から順に非失格者数を比較し、最初に差が生じた回戦の人数が多い方を最大、少ない方を最小とする。抽出基準で回戦を指定した場合は、その回戦を実施した完了試行の中から当該回戦終了時の非失格者数が最多・最少の試行を選ぶ。同数の場合は終了回戦数、次いで1回戦からの非失格者数を比較する。最頻パターンは全回戦の非失格者数の推移が最も多く出現した試行とする。回戦指定時は当該回戦の非失格者数の最頻値を求め、該当する推移のうち出現回数が最多の試行を選ぶ。同頻度の場合、回戦指定時は少ない人数を優先し、推移の頻度が同じ場合は終了回戦数が少ない方、次いで1回戦からの非失格者数が少ない方を優先する。出現率は全回戦の場合は完了試行数、回戦指定時は当該回戦を実施した完了試行数を分母とする。回戦指定時は、その回戦で観測された全ての非失格者数と、各人数の出現回数を当該回戦を実施した完了試行数で除した推定確率を表示する。未観測の人数を理論上不可能とみなすものではない。各パターンは同一試行の全回戦を表示し、非失格者が1名となった時点で終了する。当回失格は当該回戦で新たに失格となった人数（累計ではない）とする。</p>
 <h3 class="jbsui-reference-subtitle">補足・例外処理</h3>
 <p class="jbsui-reference-paragraph jbsui-reference-muted">全組合せの厳密な列挙ではなく、完了した試行内の最大・最小である。指定した抽出基準以外の回戦では人数の最大・最小を保証しない。指定回戦より前に終了した試行は、その回戦の選定対象外とする。未対戦者のみで組合せを完成できない場合は抽選をやり直し、14名以下では全ての未対戦組合せも探索する。再戦は原則禁止とし、未対戦者のみで組合せを完成できない場合に限り、対戦済みの者との組合せを認める。奇数の回戦でBYE未割当者がいない場合は、その試行を当該回戦前で打ち切る。打ち切り試行はパターンの選定対象外とする。各パターン終了後のセルは「—」とする。</p>
 </section>
@@ -314,7 +320,8 @@ function swissModes(frequencies,byRound,samples,completed){
  for(const [i,histogram] of histograms.entries()){
   let mode=null;
   for(const bucket of histogram.values())if(!mode||bucket.count>mode.count||(bucket.count===mode.count&&bucket.value<mode.value))mode=bucket;
-  Object.assign(byRound[i],{modePath:mode.representative.path,modeCount:mode.count,modeRate:mode.count/samples[i]});
+  const distribution=Array.from(histogram.values(),b=>({value:b.value,count:b.count,rate:b.count/samples[i]})).sort((a,b)=>b.value-a.value);
+  Object.assign(byRound[i],{modePath:mode.representative.path,modeCount:mode.count,modeRate:mode.count/samples[i],distribution});
  }
  return {modePath:overall?.path??null,modeCount:overall?.count??0,modeRate:completed?overall.count/completed:0};
 }
@@ -375,6 +382,7 @@ function testSwiss(){
  const buckets=[{},{},{},{}],modes=swissModes(new Map([["a",f1],["b",f2],["c",f3]]),buckets,[9,9,9,7],9);
  assert(modes.modePath===f1.path&&modes.modeCount===4&&modes.modeRate===4/9,"whole trajectory mode");
  assert(buckets[1].modePath===f2.path&&buckets[1].modeCount===5&&buckets[1].modeRate===5/9,"round marginal mode");
+ assert(JSON.stringify(buckets[1].distribution)===JSON.stringify([{value:4,count:4,rate:4/9},{value:3,count:5,rate:5/9}]),"all observed round probabilities");
  const blocked=swissSearch(3,5,"top",5);
  assert(blocked.aborted===5&&blocked.completed===0&&!blocked.rows.length,"BYE exhausted");
  const capped=swissSearch(3,5,"top",5,123,20);
@@ -437,6 +445,10 @@ function testSwiss(){
    assert(p.maxPath[i].total>=p.minPath[i].total,"target round extrema");
    const rows=swissRows(p.maxPath,p.minPath,full.samples,n,p.modePath);
    assert(p.modePath[i].total>=p.minPath[i].total&&p.modePath[i].total<=p.maxPath[i].total&&p.modeRate===p.modeCount/full.samples[i],"round mode bounds");
+   const d=p.distribution;
+   assert(d.reduce((s,x)=>s+x.count,0)===full.samples[i]&&Math.abs(d.reduce((s,x)=>s+x.rate,0)-1)<1e-12,"distribution sums");
+   assert(d[0].value===p.maxPath[i].total&&d.at(-1).value===p.minPath[i].total&&d.every((x,j)=>x.count>0&&x.rate===x.count/full.samples[i]&&(!j||d[j-1].value>x.value)),"distribution bounds and ordering");
+   assert(d.find(x=>x.value===p.modePath[i].total).rate===p.modeRate,"distribution mode");
    for(const [path,key] of [[p.maxPath,"maxEliminated"],[p.minPath,"minEliminated"],[p.modePath,"modeEliminated"]]){
     assert(rows.every((x,j)=>x[key]===(path[j]?(j?path[j-1].total:n)-path[j].total:null)),"round eliminations");
     assert(rows.reduce((sum,x)=>sum+(x[key]??0),0)===n-1,"total eliminations");
@@ -523,12 +535,26 @@ function runSwiss(){
  $("swiss-results").hidden=!r.rows.length;swissMessage(r.rows.length?"":"非失格者1名まで完了した試行がありません（"+r.aborted.toLocaleString("ja-JP")+"試行打ち切り）。出場人数・失格条件等を確認してください。");
  if(r.rows.length)renderSwiss();
 }
+function renderSwissDistribution(selected,target){
+ const section=$("swiss-distribution"),body=$("swiss-distribution-body");
+ section.hidden=!selected;body.replaceChildren();
+ if(!selected)return;
+ $("swiss-distribution-title").textContent=target+"回戦終了時点の非失格者数・推定確率";
+ const headings=document.createElement("tr"),probabilities=document.createElement("tr");
+ for(const [tr,label] of [[headings,"非失格"],[probabilities,"確率"]]){const th=document.createElement("th");th.scope="row";th.textContent=label;tr.append(th);}
+ for(const x of selected.distribution){
+  const th=document.createElement("th");th.textContent=String(x.value);th.scope="col";headings.append(th);
+  const td=document.createElement("td");td.textContent=(x.rate*100).toFixed(2)+"%";probabilities.append(td);
+ }
+ body.append(headings,probabilities);
+}
 function renderSwiss(){
  if(!swissResult)return;
  const {r,n,loss}=swissResult,target=Number($("swiss-target").value);
  const selected=target?r.byRound[target-1]:null;
  const rows=selected?swissRows(selected.maxPath,selected.minPath,r.samples,n,selected.modePath):r.rows;
  const modeRate=selected?.modeRate??r.modeRate;
+ renderSwissDistribution(selected,target);
  const count=3*(loss+2);
  $("swiss-table").style.setProperty("--swiss-column-count",String(count+1));
  const colgroup=$("swiss-columns");colgroup.replaceChildren();
