@@ -63,8 +63,8 @@ html[data-jbsui-keyboard-focus] .jbsui .rating-input:focus-visible{outline:var(-
 </section>
 <section class="jbsui-reference-card" data-mode="regional" aria-labelledby="rating-heading">
 <h2 id="rating-heading" class="jbsui-reference-title">支部別出場者レーティング</h2>
-<p class="jbsui-reference-paragraph jbsui-reference-muted">1行につき1名分のレーティングを入力してください。桁区切りのコンマ（1,251.21）付きや、氏名・称号などが左にある行も入力可能です。各行の末尾の数値を使用します。空行は無視し、レーティングの高い順に自動編成します。入力情報はこのブラウザに自動保存されます。</p>
-<div class="jbsui-grid jbsui-grid--4" id="branch-fields"></div>
+<p class="jbsui-reference-paragraph jbsui-reference-muted">1行につき1名分のレーティングを入力してください。桁区切りのコンマ（1,251.21）付きや、氏名・称号などが左にある行も入力可能です。各行の末尾の数値を使用します。空行は無視し、レーティングの高い順に自動編成します。初回はダミーレーティングを表示します。入力情報はこのブラウザに自動保存されます。</p>
+<div class="jbsui-grid jbsui-grid--5" id="branch-fields"></div>
 </section>
 </form>
 <section class="jbsui-reference-card" data-mode="regional" aria-labelledby="summary-heading">
@@ -90,7 +90,7 @@ html[data-jbsui-keyboard-focus] .jbsui .rating-input:focus-visible{outline:var(-
 <h3 class="jbsui-reference-subtitle">4. リーグ内の順位別配分</h3>
 <p class="jbsui-reference-paragraph">3名通過のリーグでは、最初の追加枠を1位に付与し、以降は2位・1位・3位の順に繰り返す。2名通過のリーグでは、1位・2位の順に繰り返す。</p>
 <h3 class="jbsui-reference-subtitle">補足・例外処理</h3>
-<p class="jbsui-reference-paragraph jbsui-reference-muted">商が同値の場合は配分基準値の大きいリーグを優先する。それも同値の場合は東京・大阪・名古屋・広域の順、同一支部内では上位リーグ順とする。総獲得枠数が本戦通過者数を下回る場合は配分不可とし、追加配分の対象となるリーグがない場合は残余枠を未配分とする。2名通過時の順位別配分および同値時の優先順位は暫定ルールである。</p>
+<p class="jbsui-reference-paragraph jbsui-reference-muted">商が同値の場合は配分基準値の大きいリーグを優先する。それも同値の場合は東京・大阪・名古屋・広域・新支部の順、同一支部内では上位リーグ順とする。総獲得枠数が本戦通過者数を下回る場合は配分不可とし、追加配分の対象となるリーグがない場合は残余枠を未配分とする。2名通過時の順位別配分および同値時の優先順位は暫定ルールである。</p>
 </section>
 <section class="jbsui-reference-card" data-mode="swiss" aria-labelledby="swiss-heading" hidden>
 <h2 class="jbsui-reference-title" id="swiss-heading">シミュレーション結果</h2>
@@ -469,14 +469,21 @@ function testSwiss(){
  }
 }
 testSwiss();
-const names=["東京","大阪","名古屋","広域"];
+const REGIONAL_DEFAULTS=Object.freeze({
+ "東京": "1,251.21\n1,233.22\n1,200.10\n1,171.66\n1,140.59\n1,137.66\n1,120.66\n1,113.69\n1,110.90\n1,109.05\n1,070.28\n1,066.85\n1,062.65\n1,059.26\n1,044.70\n1,001.01\n1,000.78\n990.69\n987.45\n971.84\n954.62\n949.90\n579.56",
+ "大阪": "1,258.72\n1,138.74\n1,137.99\n1,130.61\n1,117.21\n1,107.47\n1,100.61\n1,079.24\n1,077.36\n1,073.97",
+ "名古屋": "1,126.84\n1,098.41\n1,097.85\n1,088.51\n960.25\n923.04",
+ "広域": "1,187.89\n1,135.15\n1,113.98\n1,101.94\n1,062.09\n1,026.24\n1,014.89\n997.71",
+ "新支部": ""
+});
+const names=Object.keys(REGIONAL_DEFAULTS);
 const STORAGE_KEY="jbs.simulator.regional.inputs.v1";
 const SWISS_STORAGE_KEY="jbs.simulator.swiss.inputs.v1";
 const $=id=>document.getElementById(id);
 const fields=names.map((name,i)=>{
  const box=document.createElement("div");box.className="jbsui-field";
  const label=document.createElement("label");label.htmlFor="rating-"+i;label.textContent=name;
- const input=document.createElement("textarea");input.className="rating-input";input.id="rating-"+i;input.placeholder="1265.63\n1145.23\n1058.25";input.spellcheck=false;
+ const input=document.createElement("textarea");input.className="rating-input";input.id="rating-"+i;input.value=REGIONAL_DEFAULTS[name];input.spellcheck=false;
  const count=document.createElement("span");count.className="jbsui-reference-muted";
  const heading=document.createElement("div");heading.className="branch-label";heading.append(label,count);
  box.append(heading,input);$("branch-fields").append(box);
@@ -655,6 +662,7 @@ restoreInputs();
 restoreSwiss();
 switchMode();
 updateCounts();
+if(fields.some(f=>f.input.value.trim()))setMessage("シミュレーションを実行してください。");
 </script>
 </body>
 </html>
